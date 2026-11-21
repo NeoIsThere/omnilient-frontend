@@ -6,6 +6,7 @@ import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
 import { LessonImage } from "../../components/LessonImage";
+import { ContextualCard } from "../../components/ContextualCard";
 import { displayLessonTitle, numberTopics } from "../../lib/topic-numbering";
 import {
   Button,
@@ -196,6 +197,8 @@ function Lesson({ id }: { id: string }) {
                 >
                   {block.text}
                 </Label>
+              ) : block.type === "contextual-card" ? (
+                <ContextualCard key={index} card={block} />
               ) : block.type === "callout" ? (
                 <View
                   key={index}
@@ -222,7 +225,7 @@ function Lesson({ id }: { id: string }) {
               ),
             )}
           </View>
-          <View
+          {document.sources.length > 0 ? <View
             style={{
               borderTopWidth: 1,
               borderColor: colors.line,
@@ -237,12 +240,12 @@ function Lesson({ id }: { id: string }) {
                 "SOURCES ET LECTURES COMPLÉMENTAIRES",
               )}
             </Label>
-            {document.sources.map((source) => (
-              <Pressable
-                key={source.url}
+            {document.sources.map((source, index) => (
+              <View key={index} style={{ gap: 4 }}>
+              {source.url ? <Pressable
                 accessibilityRole="link"
                 onPress={() =>
-                  Linking.openURL(source.url).catch((e) =>
+                  Linking.openURL(source.url!).catch((e) =>
                     setSaveError(e.message),
                   )
                 }
@@ -252,9 +255,11 @@ function Lesson({ id }: { id: string }) {
                 >
                   {source.title} ↗
                 </Label>
-              </Pressable>
+              </Pressable> : <Label style={{ fontSize: 13 }}>{source.title}</Label>}
+              {source.locator ? <Label style={{ fontSize: 13, color: colors.muted }}>{source.locator}</Label> : null}
+              </View>
             ))}
-          </View>
+          </View> : null}
           <View
             style={{
               backgroundColor: "#E5EBD8",

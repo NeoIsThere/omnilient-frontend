@@ -5,7 +5,32 @@ export type Language = z.infer<typeof LanguageSchema>;
 export const IdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
 export const VersionSchema = z.number().int().positive();
 export const ImageIdSchema = IdSchema;
+export const ContextualCardSourceSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  url: z.string().url().refine(value => value.startsWith("https://")).optional(),
+  locator: z.string().trim().min(1).max(1000).optional(),
+}).strict().refine(source => !!source.url || !!source.locator,
+  "A card source needs an HTTPS URL or a PDF page/section locator");
+export const ContextualCardSchema = z.object({
+  type: z.literal("contextual-card"),
+  subjectId: IdSchema,
+  category: z.enum(["person", "place", "invention"]),
+  categoryLabel: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(200),
+  subtitle: z.string().trim().min(1).max(300),
+  facts: z.array(z.object({
+    label: z.string().trim().min(1).max(100),
+    value: z.string().trim().min(1).max(400),
+    detail: z.string().trim().min(1).max(400).optional(),
+  }).strict()).min(1).max(6),
+  overview: z.string().trim().min(1).max(3000).describe("Translated biography or overview of the subject"),
+  relevanceLabel: z.string().trim().min(1).max(150),
+  relevance: z.string().trim().min(1).max(2000).describe("Translated connection between this subject and the lesson"),
+  source: ContextualCardSourceSchema.optional().describe("May be omitted while unchecked; required before fact-check completion"),
+}).strict();
+export type ContextualCardContent = z.infer<typeof ContextualCardSchema>;
 const BlockSchema = z.discriminatedUnion("type", [
+  ContextualCardSchema,
   z.object({ type: z.literal("heading"), text: z.string().min(1) }).strict(),
   z.object({ type: z.literal("paragraph"), text: z.string().min(1) }).strict(),
   z
@@ -29,20 +54,11 @@ export const LessonContentSchema = z
     title: z.string().min(1),
     summary: z.string(),
     minutes: z.number().int().positive(),
-    blocks: z.array(BlockSchema).min(1),
-    sources: z
-      .array(
-        z
-          .object({
-            title: z.string(),
-            url: z
-              .string()
-              .url()
-              .refine((v) => v.startsWith("https://")),
-          })
-          .strict(),
-      )
-      .min(0),
+    blocks: z.array(BlockSchema).min(1).refine(
+      blocks => blocks.filter(block => block.type === "contextual-card").length <= 1,
+      "A lesson translation may contain at most one contextual card",
+    ),
+    sources: z.array(ContextualCardSourceSchema),
   })
   .strict();
 export type LessonContent = z.infer<typeof LessonContentSchema>;
@@ -248,6 +264,10 @@ export type QuizDraft = z.infer<typeof QuizDraftSchema>;
 export const CreateQuizSchema = QuizDraftSchema.safeExtend({ publish: z.boolean().default(false) });
 export const CreateLessonSchema = LessonDraftSchema.extend({ quiz: QuizDraftSchema.optional() })
   .superRefine((lesson, ctx) => {
+    const cards = lesson.translations.map(t => t.blocks.find(b => b.type === "contextual-card"));
+    const first = cards[0];
+    if (cards.some(card => card?.subjectId !== first?.subjectId || card?.category !== first?.category))
+      ctx.addIssue({ code: "custom", message: "Translations must contain the same contextual card subject and category" });
     if (lesson.quiz && lesson.translations.map(t => t.language).sort().join() !==
       lesson.quiz.translations.map(t => t.language).sort().join())
       ctx.addIssue({ code: "custom", message: "Bundled lesson and quiz must have the same translation languages" });
