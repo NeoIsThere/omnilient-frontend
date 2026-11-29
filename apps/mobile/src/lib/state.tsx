@@ -29,6 +29,7 @@ function storedSession(value: string | null): Session | null {
   return null;
 }
 function useStateValue() {
+  const [notice, setNotice] = useState("");
   const [language, setLanguageState] = useState<Language>("en");
   const [catalogState, setCatalogState] = useState<{
     language: Language;
@@ -242,6 +243,8 @@ function useStateValue() {
       }));
   };
   return {
+    notice,
+    setNotice,
     language,
     setLanguage,
     tr,

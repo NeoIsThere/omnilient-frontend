@@ -7,6 +7,8 @@ import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
 import { LessonImage } from "../../components/LessonImage";
 import { ContextualCard } from "../../components/ContextualCard";
+import { MarkdownContent } from "../../components/MarkdownContent";
+import { DeleteControl } from "../../components/DeleteControl";
 import { displayLessonTitle, numberTopics } from "../../lib/topic-numbering";
 import {
   Button,
@@ -147,6 +149,7 @@ function Lesson({ id }: { id: string }) {
           <Label style={[styles.subtitle, { marginTop: 15 }]}>
             {document.summary}
           </Label>
+          <DeleteControl kind="lessons" id={id} name={document.title} onDeleted={() => router.replace("/")} />
           <View
             style={{
               flexDirection: "row",
@@ -171,7 +174,9 @@ function Lesson({ id }: { id: string }) {
           </View>
           <View style={{ marginTop: 15 }}>
             {document.blocks.map((block, index) =>
-              block.type === "heading" ? (
+              block.type === "markdown" ? (
+                <MarkdownContent key={index} markdown={block.markdown} base={catalog.cdnBaseUrl} />
+              ) : block.type === "heading" ? (
                 <Label
                   key={index}
                   display

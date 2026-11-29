@@ -7,7 +7,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions(),
     wide = width >= 1000;
   const path = usePathname(),
-    { tr, language, setLanguage, session, setSession, offline } = useApp();
+    { tr, language, setLanguage, session, setSession, offline, notice, setNotice } = useApp();
   const navigation = [
     { path: "/" as const, label: tr("Explore", "Explorer"), icon: "▦" },
     {
@@ -131,6 +131,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
+        {!!notice && <View accessibilityRole="alert" style={{ padding: 16, backgroundColor: "#E8EDDC", flexDirection: "row", gap: 12 }}>
+          <Label style={{ flex: 1 }}>{notice}</Label>
+          <Pressable accessibilityRole="button" onPress={() => setNotice("")}><Label>{tr("Dismiss", "Fermer")}</Label></Pressable>
+        </View>}
         <View
           style={{
             paddingHorizontal: wide ? 44 : 20,
