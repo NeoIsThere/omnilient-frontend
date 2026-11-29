@@ -9,6 +9,7 @@ import type {
 import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
+import { DeleteControl } from "../../components/DeleteControl";
 import {
   Button,
   colors,
@@ -137,6 +138,7 @@ function Quiz({ id }: { id: string }) {
             >
               {quiz.title}
             </Label>
+            <DeleteControl kind="quizzes" id={id} name={quiz.title} onDeleted={() => router.replace(metadata ? `/lesson/${metadata.lessonId}` : "/")} />
             <Label
               style={[styles.subtitle, { marginTop: 12, marginBottom: 27 }]}
             >

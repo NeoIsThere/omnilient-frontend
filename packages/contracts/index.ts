@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { markdownImages } from "./markdown";
+export { parseMarkdown, markdownImageId, markdownImages, safeMarkdownLink, type MarkdownToken } from "./markdown";
 
 export const LanguageSchema = z.enum(["en", "fr"]);
 export type Language = z.infer<typeof LanguageSchema>;
@@ -29,7 +31,16 @@ export const ContextualCardSchema = z.object({
   source: ContextualCardSourceSchema.optional().describe("May be omitted while unchecked; required before fact-check completion"),
 }).strict();
 export type ContextualCardContent = z.infer<typeof ContextualCardSchema>;
-const BlockSchema = z.discriminatedUnion("type", [
+export const MarkdownBlockSchema = z.object({
+  type: z.literal("markdown"),
+  markdown: z.string().trim().min(1).max(200000).superRefine((value, ctx) => {
+    for (const image of markdownImages(value)) {
+      if (!image.id || !image.alt) ctx.addIssue({ code: "custom", message: "Markdown images require alt text and image:IMAGE_ID, e.g. ![Description](image:diagram-one). Upload the image separately." });
+    }
+  }),
+}).strict();
+export const BlockSchema = z.discriminatedUnion("type", [
+  MarkdownBlockSchema,
   ContextualCardSchema,
   z.object({ type: z.literal("heading"), text: z.string().min(1) }).strict(),
   z.object({ type: z.literal("paragraph"), text: z.string().min(1) }).strict(),
@@ -62,6 +73,10 @@ export const LessonContentSchema = z
   })
   .strict();
 export type LessonContent = z.infer<typeof LessonContentSchema>;
+export function lessonImageIds(document: Pick<LessonContent, "blocks">): string[] {
+  return [...new Set(document.blocks.flatMap(block => block.type === "image" ? [block.imageId]
+    : block.type === "markdown" ? markdownImages(block.markdown).flatMap(image => image.id ? [image.id] : []) : []))];
+}
 export function imageObjectKey(imageId: string) {
   return `images/${ImageIdSchema.parse(imageId)}`;
 }
@@ -218,7 +233,7 @@ const AuthorQuestionSchema = z.discriminatedUnion("type", [
     id: IdSchema,
     type: z.literal("multiple-choice"),
     prompt: z.string().trim().min(1).max(10000),
-    options: z.array(z.object({ id: IdSchema, text: z.string().trim().min(1).max(4000) }).strict()).min(2).max(20),
+    options: z.array(z.object({ id: IdSchema, text: z.string().trim().min(1).max(4000), explanation: z.string().trim().min(1).max(10000).optional().describe("Optional private feedback for choosing this option; returned after submission only.") }).strict()).min(2).max(20),
     correctOptionId: IdSchema,
     explanation: z.string().trim().min(1).max(10000),
   }).strict(),
@@ -272,6 +287,7 @@ export const CreateLessonSchema = LessonDraftSchema.extend({ quiz: QuizDraftSche
       lesson.quiz.translations.map(t => t.language).sort().join())
       ctx.addIssue({ code: "custom", message: "Bundled lesson and quiz must have the same translation languages" });
   });
+export const CreateLessonRequestSchema = CreateLessonSchema.safeExtend({ topicId: IdSchema });
 export const ReviseLessonSchema = z.object({
   expectedRevision: VersionSchema,
   translations: LessonDraftSchema.shape.translations,
