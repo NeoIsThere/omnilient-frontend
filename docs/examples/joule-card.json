@@ -1,0 +1,22 @@
+{
+  "type": "contextual-card",
+  "subjectId": "james-prescott-joule",
+  "category": "person",
+  "categoryLabel": "A scientist to know",
+  "name": "James Prescott Joule",
+  "subtitle": "Connecting movement, warming, and the measurement of energy",
+  "facts": [
+    { "label": "Lived", "value": "1818–1889" },
+    { "label": "Known for", "value": "Experiments on the mechanical equivalent of heat" },
+    { "label": "A familiar experiment", "value": "Falling weights turning paddles in water" },
+    { "label": "Unit bearing his name", "value": "The joule, symbol J" }
+  ],
+  "overview": "Joule investigated how mechanical work and warming are related. In his paddle-wheel experiments, falling weights drove paddles through water, producing a small temperature rise. Comparing those changes helped make energy a quantity that could be followed across different physical processes.",
+  "relevanceLabel": "Why he appears in this lesson",
+  "relevance": "Our imaginary apparatus follows the same broad question: how does the work supplied compare with the energy gained by the water? Careful measurements matter because the warming can be small, and some energy reaches the apparatus or its surroundings.",
+  "source": {
+    "title": "Science Museum Group — Joule's mechanical equivalent of heat apparatus",
+    "url": "https://collection.sciencemuseumgroup.org.uk/objects/co2526/mechanical-equivalent-of-heat-apparatus",
+    "locator": "Collection record 1876-492; linked biography of James Prescott Joule. Unit name: BIPM SI Brochure, table of named derived units."
+  }
+}

@@ -5,6 +5,7 @@ import { Label, styles } from "../components/ui";
 import { MarkdownContent } from "../components/MarkdownContent";
 import { scientificExample } from "../lib/scientific-example";
 import { useApp } from "../lib/state";
+import { Link } from "expo-router";
 
 export default function FormattingGuide() {
   const { tr } = useApp();
@@ -22,6 +23,9 @@ export default function FormattingGuide() {
         <Label style={{ textDecorationLine: "underline" }}>Swagger API ↗</Label>
       </Pressable>
     </View>
+    <Link href="/example-lesson" style={{ color: "#294D3D", textDecorationLine: "underline", marginBottom: 24 }}>
+      {tr("Read the complete example lesson: How does motion warm water?", "Lire la leçon d’exemple complète en anglais : How does motion warm water?")} →
+    </Link>
     <MarkdownContent markdown={scientificExample} />
   </View></Shell>;
 }
