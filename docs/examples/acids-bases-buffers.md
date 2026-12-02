@@ -1,6 +1,6 @@
 # Acids, bases, pH, and biological buffers
 
-Every breath connects the chemistry of the blood with the air around us. Cells produce carbon dioxide as they release energy from nutrients. Carbon dioxide enters the blood, where it participates in reactions that can release hydrogen ions. Yet blood acidity remains within a narrow range: the normal arterial pH is about 7.35–7.45.[^blood] Arterial blood is blood travelling from the heart toward the body's tissues.
+Every breath connects the chemistry of the blood with the air around us. Cells produce carbon dioxide as they release energy from nutrients. Carbon dioxide enters the blood, where it participates in reactions that can release hydrogen ions. Yet blood acidity remains within a narrow range: the normal arterial pH is about 7.35–7.45. Arterial blood is blood travelling from the heart toward the body's tissues.
 
 This stability depends on buffers, substances that resist changes in pH, together with the lungs and kidneys. Their action begins with a simple chemical exchange: one substance gives up a proton, and another accepts it.
 
@@ -30,7 +30,7 @@ A weak acid exists alongside its conjugate base. Their reaction reaches **equili
 
 ## What does pH measure?
 
-The pH scale expresses hydrogen-ion **activity**: the effective amount available for chemical reactions. Ions interact with surrounding water and other ions, so activity is more precise than concentration alone. It is expressed relative to a defined reference condition, called a standard state, and has no units. The definition is:[^ph]
+The pH scale expresses hydrogen-ion **activity**: the effective amount available for chemical reactions. Ions interact with surrounding water and other ions, so activity is more precise than concentration alone. It is expressed relative to a defined reference condition, called a standard state, and has no units. The definition is:
 
 $$
 \mathrm{pH}=-\log_{10} a_{\mathrm{H}^{+}}
@@ -43,9 +43,6 @@ A **mole**, symbol mol, is an amount containing about $6.022\times10^{23}$ parti
 Because pH is logarithmic, a decrease of one pH unit means a tenfold increase in hydrogen-ion activity. A decrease of two units means a hundredfold increase. Even a change of 0.3 units corresponds to approximately a doubling. Lower pH means greater acidity; higher pH means lower hydrogen-ion activity.
 
 Water itself exchanges protons, producing hydronium and hydroxide, $\ce{OH-}$. A neutral aqueous solution has equal amounts of these ions. “Aqueous” means that water is the solvent, the liquid in which substances dissolve. A solution is acidic when hydronium exceeds hydroxide, and basic, or alkaline, when hydroxide exceeds hydronium. Neutral pH is approximately 7 at 25 °C, but changes with temperature because water's proton-transfer equilibrium changes. The familiar 0–14 scale is also not an absolute boundary: sufficiently acidic or alkaline solutions can fall outside it.
-
-[^blood]: [Arterial Blood Gases — Clinical Methods, NCBI Bookshelf](https://www.ncbi.nlm.nih.gov/books/NBK371/): normal arterial pH.
-[^ph]: [IUPAC Gold Book — pH](https://goldbook.iupac.org/terms/view/P04524): hydrogen-ion activity and the definition of pH.
 
 <!-- sorensen-card -->
 
@@ -102,7 +99,7 @@ This transport cycle operates continuously as blood circulates. The direction of
 
 ## Why is blood pH close to 7.4?
 
-At body temperature, 37 °C, blood's bicarbonate relationship is commonly expressed as:[^bicarbonate]
+At body temperature, 37 °C, blood's bicarbonate relationship is commonly expressed as:
 
 $$
 \mathrm{pH}\approx6.1+\log_{10}\!\left(
@@ -136,5 +133,3 @@ Phosphate also buffers fluid inside cells. Its relevant pair is **dihydrogen pho
 These exchanges matter because a protein's electrical charges influence its shape and interactions. An **enzyme's active site** is the region where reacting molecules bind and chemical conversion occurs. Some groups there must carry a particular charge to transfer protons or bind their partners. A pH change can alter those charges and affect activity even without unfolding the whole protein.
 
 Blood bicarbonate, cellular phosphate, and proteins therefore act together with breathing and kidney function. Proton exchanges limit immediate changes; carbon dioxide removal and acid excretion maintain the chemical conditions on which those exchanges depend.
-
-[^bicarbonate]: [Sathe and Bhalkar — Bicarbonate in arterial blood gas analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC3919401/): the bicarbonate–carbon dioxide equation.

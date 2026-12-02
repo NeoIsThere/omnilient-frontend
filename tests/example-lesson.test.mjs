@@ -36,5 +36,7 @@ test("the article uses selective scientific formatting without strikethrough or 
   assert.match(markdown, /partial pressure/);
   assert.match(markdown, /apparent pKₐ/);
   assert.ok(tokens.some(t => t.type === "math_block"));
-  assert.ok(tokens.some(t => t.type === "footnote_ref"));
+  assert.equal(tokens.some(t => t.type === "footnote_ref" || t.type === "footnote_block_open"), false, "References belong to the bottom Sources list");
+  assert.ok(document.sources.some(source => source.url === "https://www.ncbi.nlm.nih.gov/books/NBK371/"));
+  assert.equal(new Set(document.sources.map(source => source.url)).size, document.sources.length, "Sources must not be duplicated");
 });
