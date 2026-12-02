@@ -19,8 +19,10 @@ export default function ExampleLesson() {
       if (block.type === "markdown") return <MarkdownContent key={index} markdown={block.markdown} />;
       if (block.type === "contextual-card") return <ContextualCard key={index} card={block} />;
       if (block.type === "image") return <View key={index} style={{ marginVertical: 24 }}>
-        <Image source={diagram} accessibilityLabel={block.alt} resizeMode="contain"
-          style={{ width: "100%", aspectRatio: 5 / 4, borderRadius: 12 }} />
+        <View style={{ width: "100%", aspectRatio: 5 / 4 }}>
+          <Image source={diagram} accessibilityLabel={block.alt} resizeMode="contain"
+            style={{ width: "100%", height: "100%", borderRadius: 12 }} />
+        </View>
         <Label style={{ color: colors.muted, fontSize: 13, lineHeight: 22, marginTop: 12 }}>{block.caption}</Label>
         <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL("https://omnilient.com/examples/bicarbonate-buffer.png"); }} style={{ marginTop: 8 }}>
           <Label style={{ color: colors.green, textDecorationLine: "underline", fontSize: 13 }}>Open the full-size diagram ↗</Label>
