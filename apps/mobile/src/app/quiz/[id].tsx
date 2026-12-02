@@ -6,6 +6,8 @@ import type {
   QuizContent,
   QuizMetadata,
 } from "@omnilient/contracts";
+import { markdownPlainText } from "@omnilient/contracts";
+import { MarkdownContent } from "../../components/MarkdownContent";
 import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
@@ -128,16 +130,15 @@ function Quiz({ id }: { id: string }) {
             <Label style={styles.eyebrow}>
               {tr("A MOMENT TO REFLECT", "UN MOMENT POUR RÉFLÉCHIR")}
             </Label>
-            <Label
-              display
+            <MarkdownContent
+              markdown={quiz.title} base={catalog!.cdnBaseUrl} compact
               accessibilityRole="header"
-              style={[
+              textStyle={[
                 styles.title,
-                { fontSize: 34, lineHeight: 44, marginTop: 15 },
+                { fontFamily: "Display", fontSize: 34, lineHeight: 44 },
               ]}
-            >
-              {quiz.title}
-            </Label>
+              style={{ marginTop: 15 }}
+            />
             <DeleteControl kind="quizzes" id={id} name={quiz.title} onDeleted={() => router.replace(metadata ? `/lesson/${metadata.lessonId}` : "/")} />
             <Label
               style={[styles.subtitle, { marginTop: 12, marginBottom: 27 }]}
@@ -230,17 +231,17 @@ function Quiz({ id }: { id: string }) {
                         ? tr("IN YOUR WORDS", "À VOUS DE RÉPONDRE")
                         : tr("CHOOSE ONE", "UN SEUL CHOIX")}
                     </Label>
-                    <Label
-                      display
-                      style={{
+                    <MarkdownContent
+                      markdown={q.prompt}
+                      base={catalog!.cdnBaseUrl}
+                      compact
+                      textStyle={{
+                        fontFamily: "Display",
                         fontSize: 22,
                         lineHeight: 31,
-                        marginTop: 14,
-                        marginBottom: 18,
                       }}
-                    >
-                      {q.prompt}
-                    </Label>
+                      style={{ marginTop: 14, marginBottom: 18 }}
+                    />
                     {q.type === "multiple-choice" ? (
                       <View style={{ gap: 9 }}>
                         {q.options.map((option, i) => {
@@ -305,16 +306,15 @@ function Quiz({ id }: { id: string }) {
                                   {String.fromCharCode(65 + i)}
                                 </Label>
                               </View>
-                              <Label style={{ flex: 1, fontSize: 14 }}>
-                                {option.text}
-                              </Label>
+                              <MarkdownContent markdown={option.text} base={catalog!.cdnBaseUrl} compact
+                                style={{ flex: 1 }} textStyle={{ fontSize: 14, lineHeight: 23 }} />
                             </Pressable>
                           );
                         })}
                       </View>
                     ) : (
                       <TextInput
-                        accessibilityLabel={q.prompt}
+                        accessibilityLabel={markdownPlainText(q.prompt)}
                         editable={!result && !busy}
                         value={responses[q.id] || ""}
                         onChangeText={(value) =>
@@ -348,21 +348,23 @@ function Quiz({ id }: { id: string }) {
                               )}
                         </Label>
                         {!correction.correct && (
-                          <Label style={{ fontSize: 14, marginTop: 6 }}>
-                            {tr("Answer: ", "Réponse : ")}
-                            {answerLabel}
-                          </Label>
+                          <View style={{ marginTop: 6 }}>
+                            <Label style={{ fontSize: 14 }}>{tr("Answer: ", "Réponse : ")}</Label>
+                            {q.type === "free-text" ? <Label style={{ fontSize: 14 }}>{answerLabel}</Label>
+                              : <MarkdownContent markdown={answerLabel || ""} base={catalog!.cdnBaseUrl} compact textStyle={{ fontSize: 14, lineHeight: 23 }} />}
+                          </View>
                         )}
-                        <Label
-                          style={{
+                        <MarkdownContent
+                          markdown={correction.explanation}
+                          base={catalog!.cdnBaseUrl}
+                          compact
+                          textStyle={{
                             fontSize: 13,
                             lineHeight: 22,
                             color: colors.muted,
-                            marginTop: 6,
                           }}
-                        >
-                          {correction.explanation}
-                        </Label>
+                          style={{ marginTop: 6 }}
+                        />
                       </View>
                     )}
                   </View>

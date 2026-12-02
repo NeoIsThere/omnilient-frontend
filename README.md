@@ -3,6 +3,11 @@
 Expo / React Native application. The web export is hosted at `https://omnilient.com`
 on GitHub Pages and calls `https://api.omnilient.com/api`.
 
+Public documentation is served at `https://omnilient.com/docs/`. The complete
+scientific syntax reference at `/docs/scientific-writing/` is static HTML and
+remains readable without JavaScript or the API. Its Markdown source is available
+at `/docs/scientific-writing.md`. Swagger is at `https://api.omnilient.com/api/docs`.
+
 Use Node 22.13 or later:
 
 ```sh

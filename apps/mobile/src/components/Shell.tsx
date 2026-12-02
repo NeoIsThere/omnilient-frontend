@@ -15,6 +15,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       label: tr("My learning", "Mon apprentissage"),
       icon: "◷",
     },
+    { path: "/formatting-guide" as const, label: tr("Writing guide", "Guide de rédaction"), icon: "∑" },
   ];
   const nav = (
     <>
@@ -25,18 +26,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
           onPress={() => router.push(n.path)}
           style={{
             flexDirection: "row",
-            gap: 12,
-            paddingHorizontal: 16,
+            gap: wide ? 12 : 6,
+            paddingHorizontal: wide ? 16 : 8,
             paddingVertical: 13,
+            flex: wide ? undefined : 1,
+            minWidth: 0,
             borderRadius: 9,
             backgroundColor: path === n.path ? "#E5EBDD" : "transparent",
           }}
         >
-          <Label style={{ fontSize: 20, color: colors.green }}>{n.icon}</Label>
+          <Label style={{ fontSize: wide ? 20 : 18, color: colors.green }}>{n.icon}</Label>
           <Label
             style={{
               fontFamily: path === n.path ? "Medium" : "Body",
-              fontSize: 14,
+              fontSize: wide ? 14 : 12,
+              flexShrink: 1,
             }}
           >
             {n.label}

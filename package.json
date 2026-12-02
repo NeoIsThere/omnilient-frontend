@@ -13,10 +13,12 @@
     "build": "npm run build:contracts && npm run build -w @omnilient/mobile && node scripts/prepare-pages.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint -w @omnilient/mobile",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:math": "tsx --test apps/mobile/tests/math.test.ts"
   },
   "devDependencies": {
     "typescript": "~6.0.3",
+    "tsx": "^4.20.6",
     "@types/node": "^22.18.0"
   }
 }

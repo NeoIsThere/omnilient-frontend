@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import type { ContextualCardContent } from "@omnilient/contracts";
 import { Label } from "./ui";
+import { MarkdownContent } from "./MarkdownContent";
 
-/** The card is native text throughout, including facts and the source link. */
-export function ContextualCard({ card }: { card: ContextualCardContent }) {
+export function ContextualCard({ card, base = "" }: { card: ContextualCardContent; base?: string }) {
   const [width, setWidth] = useState(0);
   const compact = width < 560;
   const padding = compact ? 24 : 36;
@@ -18,23 +18,23 @@ export function ContextualCard({ card }: { card: ContextualCardContent }) {
         <Label accessibilityRole="header" style={[s.name, { fontSize: compact ? 30 : 38, lineHeight: compact ? 39 : 49 }]}>
           {card.name}
         </Label>
-        <Label style={s.subtitle}>{card.subtitle}</Label>
+        <MarkdownContent markdown={card.subtitle} base={base} compact textStyle={s.subtitle} />
       </View>
       <View style={{ padding, gap: 28 }}>
         <View style={s.facts}>
           {card.facts.map((fact, index) => (
             <View key={index} style={{ flexBasis: compact ? "100%" : "45%", flexGrow: 1, minWidth: 0, gap: 7 }}>
               <Label style={s.secondary}>{fact.label}</Label>
-              <Label style={s.factValue}>{fact.value}</Label>
-              {fact.detail ? <Label style={s.secondary}>{fact.detail}</Label> : null}
+              <MarkdownContent markdown={fact.value} base={base} compact textStyle={s.factValue} />
+              {fact.detail ? <MarkdownContent markdown={fact.detail} base={base} compact textStyle={s.secondary} /> : null}
             </View>
           ))}
         </View>
         <View style={s.divider} />
-        <Label style={s.body}>{card.overview}</Label>
+        <MarkdownContent markdown={card.overview} base={base} compact textStyle={s.body} />
         <View style={s.relevance}>
           <Label style={s.relevanceLabel}>{card.relevanceLabel}</Label>
-          <Label style={s.body}>{card.relevance}</Label>
+          <MarkdownContent markdown={card.relevance} base={base} compact textStyle={s.body} />
         </View>
       </View>
       {card.source ? <View style={[s.footer, { paddingHorizontal: padding }]}>

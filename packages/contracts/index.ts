@@ -1,12 +1,29 @@
 import { z } from "zod";
 import { markdownImages } from "./markdown";
-export { parseMarkdown, markdownImageId, markdownImages, safeMarkdownLink, type MarkdownToken } from "./markdown";
+export { parseMarkdown, markdownPlainText, scientificCallouts, markdownImageId, markdownImages, safeMarkdownLink, type MarkdownToken } from "./markdown";
 
 export const LanguageSchema = z.enum(["en", "fr"]);
 export type Language = z.infer<typeof LanguageSchema>;
 export const IdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
 export const VersionSchema = z.number().int().positive();
 export const ImageIdSchema = IdSchema;
+function scientificText(max: number, min = 1) {
+  return z.string().trim().min(min).max(max).superRefine((value, ctx) => {
+    for (const image of markdownImages(value)) if (!image.id || !image.alt)
+      ctx.addIssue({ code: "custom", message: "Images require alt text and image:IMAGE_ID; upload image bytes separately." });
+  });
+}
+/** Includes images in summaries, cards, quiz options and private feedback. */
+export function richTextImageIds(value: unknown): string[] {
+  const ids = new Set<string>();
+  function visit(item: unknown) {
+    if (typeof item === "string") for (const image of markdownImages(item)) { if (image.id) ids.add(image.id); }
+    else if (Array.isArray(item)) item.forEach(visit);
+    else if (item && typeof item === "object") Object.values(item).forEach(visit);
+  }
+  visit(value);
+  return [...ids];
+}
 export const ContextualCardSourceSchema = z.object({
   title: z.string().trim().min(1).max(500),
   url: z.string().url().refine(value => value.startsWith("https://")).optional(),
@@ -42,10 +59,10 @@ export const MarkdownBlockSchema = z.object({
 export const BlockSchema = z.discriminatedUnion("type", [
   MarkdownBlockSchema,
   ContextualCardSchema,
-  z.object({ type: z.literal("heading"), text: z.string().min(1) }).strict(),
-  z.object({ type: z.literal("paragraph"), text: z.string().min(1) }).strict(),
+  z.object({ type: z.literal("heading"), text: scientificText(200000) }).strict(),
+  z.object({ type: z.literal("paragraph"), text: scientificText(200000) }).strict(),
   z
-    .object({ type: z.literal("callout"), title: z.string(), text: z.string() })
+    .object({ type: z.literal("callout"), title: scientificText(10000, 0), text: scientificText(200000, 0) })
     .strict(),
   z
     .object({
@@ -73,9 +90,8 @@ export const LessonContentSchema = z
   })
   .strict();
 export type LessonContent = z.infer<typeof LessonContentSchema>;
-export function lessonImageIds(document: Pick<LessonContent, "blocks">): string[] {
-  return [...new Set(document.blocks.flatMap(block => block.type === "image" ? [block.imageId]
-    : block.type === "markdown" ? markdownImages(block.markdown).flatMap(image => image.id ? [image.id] : []) : []))];
+export function lessonImageIds(document: Pick<LessonContent, "blocks"> & Partial<Pick<LessonContent, "title" | "summary">>): string[] {
+  return [...new Set([...document.blocks.flatMap(block => block.type === "image" ? [block.imageId] : []), ...richTextImageIds(document)])];
 }
 export function imageObjectKey(imageId: string) {
   return `images/${ImageIdSchema.parse(imageId)}`;
@@ -182,8 +198,8 @@ const LessonDraftSchema = z
         lessonId: true,
         version: true,
       }).extend({
-        title: z.string().trim().min(1).max(250),
-        summary: z.string().max(10000),
+        title: scientificText(250),
+        summary: scientificText(10000, 0),
         minutes: z.number().int().min(1).max(1440),
       }),
     ),
@@ -232,24 +248,24 @@ const AuthorQuestionSchema = z.discriminatedUnion("type", [
   z.object({
     id: IdSchema,
     type: z.literal("multiple-choice"),
-    prompt: z.string().trim().min(1).max(10000),
-    options: z.array(z.object({ id: IdSchema, text: z.string().trim().min(1).max(4000), explanation: z.string().trim().min(1).max(10000).optional().describe("Optional private feedback for choosing this option; returned after submission only.") }).strict()).min(2).max(20),
+    prompt: scientificText(10000),
+    options: z.array(z.object({ id: IdSchema, text: scientificText(4000), explanation: scientificText(10000).optional().describe("Optional private feedback for choosing this option; returned after submission only.") }).strict()).min(2).max(20),
     correctOptionId: IdSchema,
-    explanation: z.string().trim().min(1).max(10000),
+    explanation: scientificText(10000),
   }).strict(),
   z.object({
     id: IdSchema,
     type: z.literal("free-text"),
-    prompt: z.string().trim().min(1).max(10000),
+    prompt: scientificText(10000),
     acceptedAnswers: z.array(z.string().trim().min(1).max(2000)).min(1).max(50),
-    explanation: z.string().trim().min(1).max(10000),
+    explanation: scientificText(10000),
   }).strict(),
 ]);
 export const QuizDraftSchema = z.object({
   id: IdSchema.optional(),
   translations: translations(z.object({
     language: LanguageSchema,
-    title: z.string().trim().min(1).max(250),
+    title: scientificText(250),
     questions: z.array(AuthorQuestionSchema).min(1).max(100),
   }).strict()),
 }).strict().superRefine((quiz, ctx) => {

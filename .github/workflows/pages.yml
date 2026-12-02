@@ -22,7 +22,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: npm run build:contracts && npm run typecheck && npm run lint && npm test && npm run build
+      - run: npm run build:contracts && npm run typecheck && npm run lint && npm test && npm run test:math && npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

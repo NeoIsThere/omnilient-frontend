@@ -132,23 +132,23 @@ function Lesson({ id }: { id: string }) {
               )
               ?.name.toLocaleUpperCase(language)}
           </Label>
-          <Label
-            display
+          <MarkdownContent
+            markdown={topic ? displayLessonTitle(document.title, topic.id, numbers) : document.title}
             accessibilityRole="header"
-            style={[
+            base={catalog.cdnBaseUrl}
+            compact
+            textStyle={[
               styles.title,
               {
-                marginTop: 17,
+                fontFamily: "Display",
                 fontSize: width < 700 ? 32 : 43,
                 lineHeight: width < 700 ? 43 : 56,
               },
             ]}
-          >
-            {topic ? displayLessonTitle(document.title, topic.id, numbers) : document.title}
-          </Label>
-          <Label style={[styles.subtitle, { marginTop: 15 }]}>
-            {document.summary}
-          </Label>
+            style={{ marginTop: 17 }}
+          />
+          <MarkdownContent markdown={document.summary} base={catalog.cdnBaseUrl} compact
+            textStyle={styles.subtitle} style={{ marginTop: 15 }} />
           <DeleteControl kind="lessons" id={id} name={document.title} onDeleted={() => router.replace("/")} />
           <View
             style={{
@@ -177,33 +177,22 @@ function Lesson({ id }: { id: string }) {
               block.type === "markdown" ? (
                 <MarkdownContent key={index} markdown={block.markdown} base={catalog.cdnBaseUrl} />
               ) : block.type === "heading" ? (
-                <Label
+                <MarkdownContent
                   key={index}
-                  display
-                  accessibilityRole="header"
-                  style={{
-                    fontSize: 25,
-                    lineHeight: 35,
-                    marginTop: 32,
-                    marginBottom: 16,
-                  }}
-                >
-                  {block.text}
-                </Label>
+                  markdown={`## ${block.text}`} base={catalog.cdnBaseUrl}
+                />
               ) : block.type === "paragraph" ? (
-                <Label
+                <MarkdownContent
                   key={index}
-                  style={{
+                  markdown={block.text} base={catalog.cdnBaseUrl}
+                  textStyle={{
                     fontSize: 17,
                     lineHeight: 31,
                     color: "#414C43",
-                    marginBottom: 20,
                   }}
-                >
-                  {block.text}
-                </Label>
+                />
               ) : block.type === "contextual-card" ? (
-                <ContextualCard key={index} card={block} />
+                <ContextualCard key={index} card={block} base={catalog.cdnBaseUrl} />
               ) : block.type === "callout" ? (
                 <View
                   key={index}
@@ -214,10 +203,8 @@ function Lesson({ id }: { id: string }) {
                     marginVertical: 15,
                   }}
                 >
-                  <Label style={{ fontFamily: "Medium" }}>{block.title}</Label>
-                  <Label style={{ marginTop: 8, lineHeight: 27 }}>
-                    {block.text}
-                  </Label>
+                  <MarkdownContent markdown={block.title} base={catalog.cdnBaseUrl} compact textStyle={{ fontFamily: "Medium" }} />
+                  <MarkdownContent markdown={block.text} base={catalog.cdnBaseUrl} style={{ marginTop: 8 }} textStyle={{ lineHeight: 27 }} />
                 </View>
               ) : (
                 <LessonImage
