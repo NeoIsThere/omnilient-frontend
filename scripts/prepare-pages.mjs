@@ -17,6 +17,6 @@ await writeFile(resolve(dir, "404.html"), `<!doctype html><html lang="en"><head>
 await writeFile(resolve(dir, ".nojekyll"), "");
 await writePublicDocumentation(dir);
 await mkdir(resolve(dir, "examples"), { recursive: true });
-await copyFile(resolve("apps/mobile/assets/joule-energy-budget.png"), resolve(dir, "examples/joule-energy-budget.png"));
+await copyFile(resolve("apps/mobile/assets/bicarbonate-buffer.png"), resolve(dir, "examples/bicarbonate-buffer.png"));
 await copyFile(resolve("apps/mobile/src/content/example-lesson.json"), resolve(dir, "examples/standalone-lesson.json"));
 console.log("Prepared GitHub Pages export for omnilient.com, including direct routes.");

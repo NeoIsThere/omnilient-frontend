@@ -1,0 +1,21 @@
+{
+  "type": "contextual-card",
+  "subjectId": "soren-p-l-sorensen",
+  "category": "person",
+  "categoryLabel": "Chemist",
+  "name": "Søren P. L. Sørensen",
+  "subtitle": "The pH scale and the chemistry of proteins",
+  "facts": [
+    { "label": "Introduced pH", "value": "1909" },
+    { "label": "Laboratory", "value": "Carlsberg Laboratory, Copenhagen" },
+    { "label": "Research", "value": "Proteins, amino acids, and enzymes" }
+  ],
+  "overview": "Sørensen introduced the pH scale while leading the chemistry department at Carlsberg Laboratory. His research connected the measurement of acidity with the behaviour of proteins and enzymes.",
+  "relevanceLabel": "Acidity and biological reactions",
+  "relevance": "Amino acids are the building blocks of proteins. Their chemical groups can gain or lose protons, changing a protein's charge and behaviour. A common scale for acidity made these conditions easier to describe and compare.",
+  "source": {
+    "title": "Carlsberg — Søren P. L. Sørensen",
+    "url": "https://www.carlsberg.com/da-dk/pionerer/soeren-pl-soerensen/",
+    "locator": "The introduction of pH in 1909 and research on proteins, amino acids, and enzymes."
+  }
+}
