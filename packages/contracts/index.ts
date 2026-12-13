@@ -141,10 +141,13 @@ export const CreateSubjectSchema = z
     ),
   })
   .strict();
+const TopicDescriptionSchema = z.string().max(5000).nullable();
 export const CreateTopicSchema = z
   .object({
     id: IdSchema.optional(),
     subjectId: IdSchema,
+    description: TopicDescriptionSchema.optional(),
+    isEducationalValueVverified: z.boolean().default(false),
     parentId: IdSchema.nullable().default(null),
     isLesson: z.boolean().default(false),
     isPart: z.boolean().default(false),
@@ -156,6 +159,8 @@ export const CreateTopicSchema = z
     "A part must be a root heading, not a lesson");
 export const EditTopicSchema = z
   .object({
+    description: TopicDescriptionSchema.optional(),
+    isEducationalValueVverified: z.boolean().optional(),
     parentId: IdSchema.nullable().optional(),
     isLesson: z.boolean().optional(),
     isPart: z.boolean().optional(),
@@ -176,6 +181,8 @@ export const CatalogUploadSchema = z.array(z.object({
   fr: CatalogSubjectTranslationSchema,
   topics: z.array(z.object({
     id: IdSchema,
+    description: TopicDescriptionSchema.optional(),
+    isEducationalValueVverified: z.boolean().default(false),
     parentId: IdSchema.nullable(),
     isLesson: z.boolean().default(false),
     isPart: z.boolean().default(false),
@@ -319,7 +326,7 @@ export const ReviseLessonSchema = z.object({
 });
 export const SplitTopicSchema = z.object({
   expectedTitle: NameSchema,
-  children: z.array(z.object({ id: IdSchema, translations: translations(TopicNameSchema) }).strict()).min(2).max(12),
+  children: z.array(z.object({ id: IdSchema, description: TopicDescriptionSchema.optional(), isEducationalValueVverified: z.boolean().default(false), translations: translations(TopicNameSchema) }).strict()).min(2).max(12),
 }).strict().refine(value => new Set(value.children.map(c => c.id)).size === value.children.length, "Child IDs must be unique");
 const EvidenceSourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pdf"), title: z.string().trim().min(1).max(500), path: z.string().trim().min(1).max(1000), pages: z.array(VersionSchema).min(1).max(500), locator: z.string().trim().min(1).max(2000) }).strict(),
@@ -388,6 +395,8 @@ export interface LessonMetadata {
 }
 export interface Topic {
   id: string;
+  description: string | null;
+  isEducationalValueVverified: boolean;
   disciplineId: string;
   parentId: string | null;
   isLesson: boolean;
