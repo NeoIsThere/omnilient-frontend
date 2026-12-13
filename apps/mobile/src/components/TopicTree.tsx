@@ -68,13 +68,16 @@ export function TopicTree({ topics, query = "" }: { topics: Topic[]; query?: str
           <Label style={{ color: colors.green, width: 16 }}>{branch ? open ? "−" : "+" : topic.isLesson ? "◇" : "○"}</Label>
           <View style={{ flex: 1, gap: 5 }}>
             <Label style={{ fontFamily: branch ? "Medium" : "Body", fontSize: compact ? 13 : 14, lineHeight: 22 }}>{displayTopicName(topic, numbers)}</Label>
+            {!!topic.description?.trim() && <Label style={{ fontSize: compact ? 12 : 13, lineHeight: 20, color: colors.muted }}>
+              {topic.description}
+            </Label>}
             {topic.isLesson && <Label style={{ fontSize: 10, color: colors.muted }}>
               {tr("LESSON", "LEÇON")} · {topic.lessons.length ? tr("Available", "Disponible") : tr("Planned", "À venir")}
             </Label>}
           </View>
         </>;
         return <View key={topic.id} style={{ marginLeft: Math.min(ancestors.length, 5) * (compact ? 10 : 22), borderLeftWidth: ancestors.length ? 1 : 0, borderLeftColor: colors.line, paddingLeft: ancestors.length ? 8 : 0 }}>
-          {branch ? <Pressable accessibilityRole="button" accessibilityLabel={displayTopicName(topic, numbers)} accessibilityState={{ expanded: open }}
+          {branch ? <Pressable accessibilityRole="button" accessibilityLabel={displayTopicName(topic, numbers)} accessibilityHint={topic.description?.trim() || undefined} accessibilityState={{ expanded: open }}
             disabled={!!term} onPress={() => toggle(topic.id)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12 }}>
             {label}
           </Pressable> : <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12 }}>{label}</View>}
