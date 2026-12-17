@@ -11,7 +11,7 @@ import { api, ApiError, content } from "./client";
 import { Loading } from "../components/ui";
 type Session = {
   token: string;
-  user: { id: string; name: string; email: string; isAdmin: boolean };
+  user: { id: string; name: string; email: string; isAdmin: boolean; accountType?: "admin" | "user" };
 };
 const sessionKey = "omnilient:session";
 function storedSession(value: string | null): Session | null {
@@ -89,7 +89,7 @@ function useStateValue() {
               old.user.id === user.id &&
               old.user.name === user.name &&
               old.user.email === user.email &&
-              old.user.isAdmin === user.isAdmin
+              old.user.isAdmin === user.isAdmin && old.user.accountType === user.accountType
             ) return old;
             return { ...old, user };
           });

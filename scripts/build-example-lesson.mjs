@@ -18,7 +18,7 @@ function cardText(card) {
     ...card.facts.flatMap(fact => [fact.label, fact.value, fact.detail || ""])].join(" ");
 }
 export async function compileExample() {
-  const markdown = await readFile(resolve(root, "docs/examples/acids-bases-buffers.md"), "utf8");
+  const markdown = (await readFile(resolve(root, "docs/examples/acids-bases-buffers.md"), "utf8")).replace(/\r\n/g, "\n");
   const card = JSON.parse(await readFile(resolve(root, "docs/examples/sorensen-card.json"), "utf8"));
   const title = /^# (.+)$/m.exec(markdown)?.[1];
   if (!title) throw new Error("The example needs one clear title.");

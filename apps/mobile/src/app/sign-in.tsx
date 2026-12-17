@@ -21,7 +21,7 @@ export default function SignIn() {
     try {
       const response = await api<{
         token: string;
-        user: { id: string; name: string; email: string; isAdmin: boolean };
+        user: { id: string; name: string; email: string; isAdmin: boolean; accountType?: "admin" | "user" };
       }>(`/auth/${register ? "register" : "login"}`, {
         method: "POST",
         body: { email, password, ...(register ? { name } : {}) },

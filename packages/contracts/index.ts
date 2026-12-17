@@ -318,6 +318,7 @@ export const CompleteReviewSchema = z.object({
 export const PublishLessonSchema = z.object({ expectedRevision: VersionSchema.optional() }).strict();
 export const ReviseLessonSchema = z.object({
   expectedRevision: VersionSchema,
+  implementedCommentIds: z.array(z.uuid()).min(1).optional(),
   reviewStage: z.enum(["education", "accessibility", "facts"]).optional(),
   translations: LessonDraftSchema.shape.translations,
   // Omit to preserve quizzes; [] retires all of them without deleting history.
@@ -439,15 +440,46 @@ export interface Progress {
   updatedAt: string;
 }
 export const LESSON_COMMENT_MAX_LENGTH = 2000;
+export const CommentTagSchema = z.enum(["accessibility_checking", "educational_value_checking", "fact_checking"]);
+export type CommentTag = z.infer<typeof CommentTagSchema>;
 export const CreateLessonCommentSchema = z.object({
+  tag: CommentTagSchema.optional(),
+  passage: z.string().trim().min(1).max(500).optional(),
   body: z.string().trim().min(1).max(LESSON_COMMENT_MAX_LENGTH),
 }).strict();
 export const LessonCommentSchema = z.object({
   id: z.uuid(),
   lessonId: IdSchema,
   author: z.object({ id: z.uuid(), name: z.string() }),
+  tag: CommentTagSchema.nullable().optional(),
+  status: z.enum(["pending", "needs_review", "implemented"]).nullable().optional(),
+  handled: z.boolean().optional(),
+  handledAt: z.iso.datetime().nullable().optional(),
+  implementedRevision: VersionSchema.nullable().optional(),
+  reviewedRevision: VersionSchema.nullable().optional(),
+  passage: z.string().nullable().optional(),
+  reviewReason: z.string().nullable().optional(),
+  issueKey: z.string().nullable().optional(),
   body: z.string(),
   createdAt: z.iso.datetime(),
+});
+export const SubmitCommentReviewSchema = z.object({
+  expectedRevision: VersionSchema,
+  tag: CommentTagSchema,
+  findings: z.array(z.object({
+    issueKey: z.string().regex(/^[a-z0-9-]{1,100}$/),
+    body: CreateLessonCommentSchema.shape.body,
+    passage: z.string().trim().min(1).max(500).optional(),
+    reviewReason: z.string().trim().min(1).max(500).optional(),
+  }).strict()).max(100),
+}).strict();
+export const CommentDecisionSchema = z.object({
+  expectedRevision: VersionSchema,
+  reason: z.string().trim().min(1).max(500).nullable(),
+}).strict();
+export const CommentFeedbackSchema = z.object({
+  revision: VersionSchema,
+  items: z.array(LessonCommentSchema),
 });
 export const LessonCommentPageSchema = z.object({
   items: z.array(LessonCommentSchema),
