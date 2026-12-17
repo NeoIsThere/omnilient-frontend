@@ -9,6 +9,7 @@ import { LessonImage } from "../../components/LessonImage";
 import { ContextualCard } from "../../components/ContextualCard";
 import { MarkdownContent } from "../../components/MarkdownContent";
 import { DeleteControl } from "../../components/DeleteControl";
+import { LessonComments } from "../../components/LessonComments";
 import { displayLessonTitle, numberTopics } from "../../lib/topic-numbering";
 import {
   Button,
@@ -297,6 +298,7 @@ function Lesson({ id }: { id: string }) {
             )}
             {!!saveError && <ErrorBox message={saveError} />}
           </View>
+          <LessonComments lessonId={id} />
         </View>
       )}
     </Shell>

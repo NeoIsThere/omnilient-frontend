@@ -311,8 +311,14 @@ export const CreateLessonSchema = LessonDraftSchema.extend({ quiz: QuizDraftSche
       ctx.addIssue({ code: "custom", message: "Bundled lesson and quiz must have the same translation languages" });
   });
 export const CreateLessonRequestSchema = CreateLessonSchema.safeExtend({ topicId: IdSchema });
+export const CompleteReviewSchema = z.object({
+  expectedRevision: VersionSchema,
+  stage: z.enum(["education", "accessibility"]),
+}).strict();
+export const PublishLessonSchema = z.object({ expectedRevision: VersionSchema.optional() }).strict();
 export const ReviseLessonSchema = z.object({
   expectedRevision: VersionSchema,
+  reviewStage: z.enum(["education", "accessibility", "facts"]).optional(),
   translations: LessonDraftSchema.shape.translations,
   // Omit to preserve quizzes; [] retires all of them without deleting history.
   quizzes: z.array(QuizDraftSchema).max(10).optional(),
@@ -432,6 +438,23 @@ export interface Progress {
   completed: boolean;
   updatedAt: string;
 }
+export const LESSON_COMMENT_MAX_LENGTH = 2000;
+export const CreateLessonCommentSchema = z.object({
+  body: z.string().trim().min(1).max(LESSON_COMMENT_MAX_LENGTH),
+}).strict();
+export const LessonCommentSchema = z.object({
+  id: z.uuid(),
+  lessonId: IdSchema,
+  author: z.object({ id: z.uuid(), name: z.string() }),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export const LessonCommentPageSchema = z.object({
+  items: z.array(LessonCommentSchema),
+  nextCursor: z.string().nullable(),
+});
+export type LessonComment = z.infer<typeof LessonCommentSchema>;
+export type LessonCommentPage = z.infer<typeof LessonCommentPageSchema>;
 export interface Attempt {
   id: string;
   quizId: string;
