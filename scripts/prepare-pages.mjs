@@ -9,7 +9,7 @@ const html = original.replace("<head>", `<head><script>${restoreRoute}</script>`
 await writeFile(resolve(dir, "index.html"), html);
 // Known routes return 200 immediately. Dynamic IDs use GitHub's custom 404 to
 // redirect through the root, restoring the URL before the router reads it.
-for (const route of ["sign-in", "progress", "formatting-guide", "example-lesson"]) {
+for (const route of ["sign-in", "progress", "reviews", "formatting-guide", "example-lesson"]) {
   await mkdir(resolve(dir, route), { recursive: true });
   await writeFile(resolve(dir, route, "index.html"), html);
 }

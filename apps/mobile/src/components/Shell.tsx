@@ -165,10 +165,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Label>
             </Pressable>
           )}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
-            {session?.user.isAdmin && <Label style={{ fontSize: 11, color: colors.green, fontFamily: "Medium" }}>
-              {tr("ADMIN", "ADMIN")}
-            </Label>}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: wide ? 18 : 10, flexShrink: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {session?.user.isAdmin && (
+              <Pressable accessibilityRole="link" onPress={() => router.push("/reviews")}
+                style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.lime }}>
+                <Label style={{ fontSize: 13, color: colors.green, fontFamily: "Medium" }}>
+                  {tr("Reviews", "Révisions")}
+                </Label>
+              </Pressable>
+            )}
             <View
               style={{
                 flexDirection: "row",

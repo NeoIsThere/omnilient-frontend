@@ -452,7 +452,12 @@ export const LessonCommentSchema = z.object({
   lessonId: IdSchema,
   author: z.object({ id: z.uuid(), name: z.string() }),
   tag: CommentTagSchema.nullable().optional(),
-  status: z.enum(["pending", "needs_review", "implemented"]).nullable().optional(),
+  status: z.enum(["pending", "needs_review", "implemented", "dismissed"]).nullable().optional(),
+  requiresAdoption: z.boolean().optional(),
+  decisionBy: z.uuid().nullable().optional(),
+  decisionAt: z.iso.datetime().nullable().optional(),
+  decisionReason: z.string().nullable().optional(),
+  replacesCommentId: z.uuid().nullable().optional(),
   handled: z.boolean().optional(),
   handledAt: z.iso.datetime().nullable().optional(),
   implementedRevision: VersionSchema.nullable().optional(),
@@ -477,6 +482,21 @@ export const CommentDecisionSchema = z.object({
   expectedRevision: VersionSchema,
   reason: z.string().trim().min(1).max(500).nullable(),
 }).strict();
+export const AdminCommentActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("dismiss"), expectedRevision: VersionSchema,
+    reason: z.string().trim().min(1).max(500) }).strict(),
+  z.object({ action: z.literal("adopt"), expectedRevision: VersionSchema,
+    body: CreateLessonCommentSchema.shape.body }).strict(),
+]);
+export const ReviewDashboardSchema = z.object({
+  items: z.array(z.object({
+    id: IdSchema, revision: VersionSchema, published: z.boolean(),
+    titles: z.object({ en: z.string().optional(), fr: z.string().optional() }),
+    completed: z.boolean(), checks: z.number(), failedPublication: z.boolean(),
+    comments: z.array(LessonCommentSchema),
+  })),
+  nextCursor: IdSchema.nullable(),
+});
 export const CommentFeedbackSchema = z.object({
   revision: VersionSchema,
   items: z.array(LessonCommentSchema),

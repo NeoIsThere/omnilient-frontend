@@ -137,20 +137,16 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
     }
   };
 
-  const remove = async (id: string, tagged: boolean) => {
+  const remove = async (id: string) => {
     if (pending) return;
     setPending("delete");
     setError("");
     try {
       await request(`${path}/${id}`, { method: "DELETE" });
-      if (tagged) {
-        setFeedback(old => old && { ...old, items: old.items.filter(item => item.id !== id) });
-        setFeedbackRetry(v => v + 1);
-      } else setPage((old) => old && { ...old, items: old.items.filter((item) => item.id !== id) });
+      setPage((old) => old && { ...old, items: old.items.filter((item) => item.id !== id) });
       setConfirmId(null);
     } catch (e) {
-      if (tagged) privateFailure(e, tr("Could not delete feedback.", "Impossible de supprimer la remarque."));
-      else setError((e as Error).message);
+      setError((e as Error).message);
     } finally {
       setPending(null);
     }
@@ -185,7 +181,8 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
         <View style={{ gap: 4 }}>
           <Label style={{ fontFamily: "Medium", color: colors.green }}>{tagLabels[comment.tag]}</Label>
           <Label style={{ color: colors.muted, fontSize: 13 }}>
-            {comment.status === "implemented" ? tr("Implemented · Handled", "Mise en œuvre · Traitée") :
+            {comment.status === "dismissed" ? tr("Dismissed · Closed", "Écartée · Clôturée") :
+              comment.status === "implemented" ? tr("Implemented · Handled", "Mise en œuvre · Traitée") :
               comment.status === "needs_review" ? tr("Needs human review · Unhandled", "Examen humain requis · Non traitée") :
                 tr("Pending · Unhandled", "En attente · Non traitée")}
             {comment.implementedRevision ? ` · ${tr("Revision", "Révision")} ${comment.implementedRevision}` : ""}
@@ -194,18 +191,26 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
         </View>
       )}
       <Label style={{ lineHeight: 26 }}>{comment.body}</Label>
-      {!!comment.reviewReason && <Label style={{ color: "#885B27" }}>{tr("Reason for review", "Motif de l’examen")} · {comment.reviewReason}</Label>}
-      {comment.status === "needs_review" && (
+      {!!comment.reviewReason && <Label style={{ color: "#885B27" }}>{tr("Reason for review", "Motif de l’examen")} · {comment.reviewReason === "Author no longer has admin access." ? tr(comment.reviewReason, "L’auteur a perdu ses droits d’administration.") : comment.reviewReason}</Label>}
+      {!!comment.decisionReason && <Label style={{ color: colors.muted }}>{tr("Decision", "Décision")} · {comment.decisionReason === "Replaced by an administrator's adopted request." ? tr(comment.decisionReason, "Demande remplacée par celle d’un administrateur.") : comment.decisionReason}</Label>}
+      {comment.tag && !comment.handled && (
+        <Pressable accessibilityRole="link" onPress={() => router.push("/reviews")}>
+          <Label style={{ color: colors.green, textDecorationLine: "underline" }}>
+            {tr("Manage in Reviews", "Gérer dans Révisions")}
+          </Label>
+        </Pressable>
+      )}
+      {comment.status === "needs_review" && !comment.requiresAdoption && (
         <Button secondary disabled={!!pending} style={{ alignSelf: "flex-start" }} onPress={() => requeue(comment)}>
           {tr("Return to pending", "Remettre en attente")}
         </Button>
       )}
-      {comment.status !== "implemented" && (session?.user.id === comment.author.id || admin) && (
+      {!comment.tag && (session?.user.id === comment.author.id || admin) && (
         confirmId === comment.id ? (
           <View style={{ gap: 6 }}>
             <Label style={{ color: "#9B2F2F", fontSize: 12 }}>{tr("Delete this comment?", "Supprimer ce commentaire ?")}</Label>
             <View style={{ flexDirection: "row", gap: 16 }}>
-              <Pressable accessibilityRole="button" disabled={!!pending} onPress={() => remove(comment.id, !!comment.tag)}>
+              <Pressable accessibilityRole="button" disabled={!!pending} onPress={() => remove(comment.id)}>
                 <Label style={{ color: "#9B2F2F", fontFamily: "Medium" }}>{pending === "delete" ? tr("Deleting…", "Suppression…") : tr("Confirm delete", "Confirmer")}</Label>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={!!pending} onPress={() => setConfirmId(null)}><Label>{tr("Cancel", "Annuler")}</Label></Pressable>
