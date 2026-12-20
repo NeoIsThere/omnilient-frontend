@@ -34,3 +34,13 @@ export function EditorialBody({ body }: { body: string }) {
     })}
   </View>;
 }
+
+export function EditorialCompleteBadge({ lessonId }: { lessonId: string }) {
+  const { editorialCompleteIds, tr } = useApp();
+  if (!editorialCompleteIds?.has(lessonId)) return null;
+  return <View style={{ backgroundColor: "#DCEBD9", borderColor: "#83AA87", borderWidth: 1, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4, alignSelf: "flex-start" }}>
+    <Label style={{ color: "#255A35", fontFamily: "Medium", fontSize: 12, lineHeight: 18 }}>
+      {tr("✓ Editorial review complete", "✓ Révision éditoriale terminée")}
+    </Label>
+  </View>;
+}

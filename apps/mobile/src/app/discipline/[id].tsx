@@ -12,7 +12,7 @@ export default function DisciplineRoute() {
   return <Discipline key={id} id={id} initialQuery={q || ""} />;
 }
 function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) {
-  const { catalog, error, retry, tr, language, progress } = useApp();
+  const { catalog, error, retry, tr, language, progress, editorialCompleteIds } = useApp();
   const [query, setQuery] = useState(initialQuery);
   if (!catalog) return <Shell>{error ? <ErrorBox message={error} retry={retry} /> : <Loading />}</Shell>;
   const discipline = catalog.disciplines.find(d => d.id === id);
@@ -31,6 +31,9 @@ function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) 
         {discipline.topics.filter(t => !t.isLesson).length} {tr("topics", "thèmes")} · {discipline.topics.filter(t => t.isLesson).length} {tr("planned lessons", "leçons prévues")} · {lessons.length} {tr("available", "disponibles")}
         {completed > 0 ? ` · ${completed} ${tr("completed", "terminées")}` : ""}
       </Label>
+      {editorialCompleteIds && lessons.length > 0 && <Label style={{ color: colors.green, fontFamily: "Medium", marginBottom: 14 }}>
+        {lessons.filter(l => editorialCompleteIds.has(l.id)).length}/{lessons.length} {tr("lessons editorially finalized", "leçons dont la révision est finalisée")}
+      </Label>}
       {!lessons.length && <Label style={{ fontSize: 13, color: colors.muted, lineHeight: 22, marginBottom: 16 }}>
         {tr("Browse the outline below. Lessons will become readable here as they are published.", "Parcourez le programme ci-dessous. Les leçons seront accessibles ici au fil de leur publication.")}
       </Label>}

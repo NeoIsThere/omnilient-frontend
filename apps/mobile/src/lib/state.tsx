@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Catalog, Language, Progress } from "@omnilient/contracts";
+import { EditorialCompletionSchema, type Catalog, type Language, type Progress } from "@omnilient/contracts";
 import { api, ApiError, content } from "./client";
 import { Loading } from "../components/ui";
 type Session = {
@@ -53,6 +53,32 @@ function useStateValue() {
   const progress =
     session?.user.id === progressState.userId ? progressState.items : [];
   const sessionToken = session?.token;
+  const isAdmin = session?.user.isAdmin === true;
+  const [editorialState, setEditorialState] = useState<{ token: string; ids: Set<string> } | null>(null);
+  const [editorialReload, setEditorialReload] = useState(0);
+  const editorialCompleteIds = isAdmin && editorialState?.token === sessionToken ? editorialState?.ids ?? null : null;
+  const refreshEditorialStatus = () => {
+    setEditorialState(null);
+    setEditorialReload(v => v + 1);
+  };
+  useEffect(() => {
+    if (!isAdmin || !sessionToken) return;
+    let active = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const value = EditorialCompletionSchema.parse(await api<unknown>("/admin/editorial-completion", { token: sessionToken }));
+        if (active) setEditorialState({ token: sessionToken, ids: new Set(value.lessonIds) });
+      } catch {
+        if (active) setEditorialState(null);
+      } finally { loading = false; }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 60_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [sessionToken, isAdmin, editorialReload]);
   const tr = useCallback(
     (en: string, fr: string) => (language === "en" ? en : fr),
     [language],
@@ -256,6 +282,8 @@ function useStateValue() {
     sessionReady,
     setSession,
     progress,
+    editorialCompleteIds,
+    refreshEditorialStatus,
     saveProgress,
     request,
   };

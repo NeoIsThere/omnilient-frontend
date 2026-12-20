@@ -5,6 +5,7 @@ import type { Attempt } from "@omnilient/contracts";
 import { useApp } from "../lib/state";
 import { displayLessonTitle, numberTopics } from "../lib/topic-numbering";
 import { Shell } from "../components/Shell";
+import { EditorialCompleteBadge } from "../components/EditorialComment";
 import {
   Button,
   colors,
@@ -129,9 +130,12 @@ function Progress() {
               ]}
             >
               <Label style={{ color: colors.green }}>✓</Label>
-              <Label display style={{ fontSize: 20, flex: 1 }}>
-                {lessons.find((l) => l.id === p.lessonId)?.title || p.lessonId}
-              </Label>
+              <View style={{ flex: 1, gap: 5 }}>
+                <Label display style={{ fontSize: 20 }}>
+                  {lessons.find((l) => l.id === p.lessonId)?.title || p.lessonId}
+                </Label>
+                <EditorialCompleteBadge lessonId={p.lessonId} />
+              </View>
               <Label>→</Label>
             </Pressable>
           ))}

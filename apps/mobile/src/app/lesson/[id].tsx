@@ -10,6 +10,7 @@ import { ContextualCard } from "../../components/ContextualCard";
 import { MarkdownContent } from "../../components/MarkdownContent";
 import { DeleteControl } from "../../components/DeleteControl";
 import { LessonComments } from "../../components/LessonComments";
+import { EditorialCompleteBadge } from "../../components/EditorialComment";
 import { displayLessonTitle, numberTopics } from "../../lib/topic-numbering";
 import {
   Button,
@@ -145,6 +146,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             {discipline?.name.toLocaleUpperCase(language)}
             {adminPreview && ` · ${tr("EDITORIAL PREVIEW", "APERÇU ÉDITORIAL")}`}
           </Label>
+          {session?.user.isAdmin && <EditorialCompleteBadge lessonId={id} />}
           <MarkdownContent
             markdown={topic ? displayLessonTitle(document.title, topic.id, numbers) : document.title}
             accessibilityRole="header"

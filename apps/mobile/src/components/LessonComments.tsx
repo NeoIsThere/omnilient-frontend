@@ -25,7 +25,7 @@ export function LessonComments({ lessonId, privatePreview = false }: { lessonId:
 }
 
 function LessonDiscussion({ lessonId, privatePreview }: { lessonId: string; privatePreview: boolean }) {
-  const { language, tr, session, request } = useApp();
+  const { language, tr, session, request, refreshEditorialStatus } = useApp();
   const path = `/lessons/${lessonId}/comments`;
   const adminPath = `/admin/lessons/${lessonId}/comments`;
   const admin = session?.user.isAdmin === true;
@@ -109,6 +109,7 @@ function LessonDiscussion({ lessonId, privatePreview }: { lessonId: string; priv
       if (tag) {
         setFeedbackRetry(v => v + 1);
         setPassage("");
+        refreshEditorialStatus();
       } else if (!comment.tag) {
         setPage((old) => old && { ...old, items: [comment, ...old.items] });
       }

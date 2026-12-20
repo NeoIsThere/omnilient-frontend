@@ -6,10 +6,11 @@ import { useApp } from "../lib/state";
 import { content } from "../lib/client";
 import { colors, Label } from "./ui";
 import { DeleteControl } from "./DeleteControl";
+import { EditorialCompleteBadge } from "./EditorialComment";
 import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic-numbering";
 
 export function TopicTree({ topics, query = "" }: { topics: Topic[]; query?: string }) {
-  const { tr, language, catalog, progress } = useApp();
+  const { tr, language, catalog, progress, editorialCompleteIds } = useApp();
   const compact = useWindowDimensions().width < 700;
   const numbers = useMemo(() => numberTopics(topics), [topics]);
   const [expanded, setExpanded] = useState(() => new Set(topics.filter(t => !t.parentId).map(t => t.id)));
@@ -86,12 +87,14 @@ export function TopicTree({ topics, query = "" }: { topics: Topic[]; query?: str
             .filter(l => !term || matchingBranches.has(topic.id) || ancestors.some(id => matchingBranches.has(id)) || `${l.title} ${l.summary}`.toLocaleLowerCase(language).includes(term))
             .map(lesson => {
               const completed = progress.some(p => p.lessonId === lesson.id && p.completed);
+              const editorialComplete = editorialCompleteIds?.has(lesson.id);
               return <Link key={lesson.id} href={`/lesson/${lesson.id}`} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}`}
+                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}${editorialComplete ? `, ${tr("Editorial review complete", "Révision éditoriale terminée")}` : ""}`}
                   onHoverIn={() => { if (catalog) content("lessons", catalog.cdnBaseUrl, lesson.id, language, lesson.version).catch(() => {}); }}
-                  style={{ marginLeft: 24, marginBottom: 10, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: "#F0F4E9", flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  style={{ marginLeft: 24, marginBottom: 10, padding: 14, borderWidth: 1, borderColor: editorialComplete ? "#83AA87" : colors.line, borderRadius: 10, backgroundColor: "#F0F4E9", flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Label style={{ fontFamily: "Medium", fontSize: 14 }}>{displayLessonTitle(lesson.title, topic.id, numbers)}</Label>
+                    <EditorialCompleteBadge lessonId={lesson.id} />
                     <Label style={{ fontSize: 11, color: colors.muted }}>{lesson.minutes} min · {completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}</Label>
                   </View>
                   <Label>{completed ? "✓" : "→"}</Label>

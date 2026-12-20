@@ -3,6 +3,7 @@ import { Pressable, TextInput, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { useApp } from "../lib/state";
 import { Shell } from "../components/Shell";
+import { EditorialCompleteBadge } from "../components/EditorialComment";
 import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic-numbering";
 import {
   Button,
@@ -13,7 +14,7 @@ import {
   styles,
 } from "../components/ui";
 export default function Explore() {
-  const { tr, catalog, error, retry, language, session } = useApp();
+  const { tr, catalog, error, retry, language, session, editorialCompleteIds } = useApp();
   const { width } = useWindowDimensions(),
     compact = width < 700;
   const [query, setQuery] = useState("");
@@ -103,6 +104,7 @@ export default function Explore() {
             >
               {featured.title}
             </Label>
+            <EditorialCompleteBadge lessonId={featured.id} />
             <Label
               style={{
                 color: "#64715C",
@@ -254,6 +256,7 @@ export default function Explore() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
         {visibleDisciplines.map((d) => {
           const count = d.topics.reduce((n, t) => n + t.lessons.length, 0);
+          const finalized = editorialCompleteIds ? d.topics.flatMap(t => t.lessons).filter(l => editorialCompleteIds.has(l.id)).length : null;
           return (
             <Pressable
               key={d.id}
@@ -323,6 +326,9 @@ export default function Explore() {
                 {d.topics.length} {tr("TOPICS", "THÈMES")}
                 {count > 0 && ` · ${count} ${count === 1 ? tr("LESSON", "LEÇON") : tr("LESSONS", "LEÇONS")}`}
               </Label>
+              {finalized !== null && count > 0 && <Label style={{ fontSize: 12, color: colors.green, fontFamily: "Medium" }}>
+                {finalized}/{count} {tr("editorially finalized", "révisions finalisées")}
+              </Label>}
             </Pressable>
           );
         })}
