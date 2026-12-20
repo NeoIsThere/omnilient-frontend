@@ -1,180 +1,116 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
-import { Pressable, TextInput, View } from "react-native";
-import { LESSON_COMMENT_MAX_LENGTH, ReviewDashboardSchema, type LessonComment } from "@omnilient/contracts";
+import { Link, useFocusEffect } from "expo-router";
+import { View } from "react-native";
+import { ReviewDashboardSchema, type LessonComment } from "@omnilient/contracts";
 import { Shell } from "../components/Shell";
+import { EditorialBody, EditorialTag } from "../components/EditorialComment";
 import { Button, colors, ErrorBox, Label, Loading, styles } from "../components/ui";
 import { useApp } from "../lib/state";
 import { ApiError } from "../lib/client";
 
-type Dashboard = ReturnType<typeof ReviewDashboardSchema.parse>;
-type Mutation = (path: string, method: "PATCH" | "POST", body: object) => Promise<void>;
+type ReviewLesson = ReturnType<typeof ReviewDashboardSchema.parse>["items"][number];
 
-function RequestRow({ comment, revision, busy, mutate }: {
-  comment: LessonComment; revision: number; busy: boolean; mutate: Mutation;
-}) {
+function RequestRow({ comment }: { comment: LessonComment }) {
   const { tr } = useApp();
-  const [action, setAction] = useState<"dismiss" | "adopt" | null>(null);
-  const [text, setText] = useState("");
-  const path = `/admin/lessons/${comment.lessonId}/comments/${comment.id}`;
-  const held = comment.status === "needs_review";
-  const labels = {
-    accessibility_checking: tr("Accessibility", "Accessibilité"),
-    educational_value_checking: tr("Educational value", "Valeur pédagogique"),
-    fact_checking: tr("Fact checking", "Vérification des faits"),
-  };
-  const submit = () => {
-    const detail = action === "dismiss" ? { reason: text.trim() } : { body: text.trim() };
-    return mutate(path + "/decision", "POST", { action, expectedRevision: revision, ...detail });
-  };
-  const prompt = action === "dismiss"
-    ? tr("Reason for dismissal", "Motif du rejet")
-    : tr("Request to implement", "Demande à mettre en œuvre");
-  return (
-    <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 16, gap: 9 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <Label style={{ fontFamily: "Medium" }}>{comment.tag && labels[comment.tag]}</Label>
-        <Label style={{ color: held ? "#86511B" : colors.green, fontSize: 13 }}>
-          {held ? tr("Needs review", "À examiner") : tr("Pending", "En attente")}
-        </Label>
-        <Label style={{ color: colors.muted, fontSize: 13 }}>{comment.author.name}</Label>
-      </View>
-      {!!comment.passage && <Label style={{ color: colors.muted }}>{comment.passage}</Label>}
-      <Label>{comment.body}</Label>
-      {!!comment.reviewReason && !(comment.requiresAdoption && comment.reviewReason === "Author no longer has admin access.") && <Label style={{ color: "#86511B" }}>{comment.reviewReason}</Label>}
-      {comment.requiresAdoption && <Label style={{ color: "#86511B" }}>
-        {tr("The author lost admin access. Adopt this request to authorize it.", "L’auteur a perdu ses droits d’administration. Reprenez cette demande pour l’autoriser.")}
-      </Label>}
-      {action ? (
-        <View style={{ gap: 10 }}>
-          <Label style={{ fontFamily: "Medium" }}>{prompt}</Label>
-          <TextInput accessibilityLabel={prompt} value={text} onChangeText={setText} multiline
-            maxLength={action === "dismiss" ? 500 : LESSON_COMMENT_MAX_LENGTH} editable={!busy}
-            style={[styles.input, { minHeight: 95, textAlignVertical: "top" }]} />
-          {action === "adopt" && <Label style={{ color: colors.muted }}>
-            {tr("The original stays in the history. Your wording will enter the queue under your name.",
-              "L’original reste dans l’historique. Votre texte sera mis en attente sous votre nom.")}
-          </Label>}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Button disabled={busy || !text.trim()} onPress={submit}>
-              {action === "dismiss" ? tr("Confirm dismissal", "Confirmer le rejet") : tr("Adopt and queue", "Reprendre et mettre en attente")}
-            </Button>
-            <Button secondary disabled={busy} onPress={() => setAction(null)}>{tr("Cancel", "Annuler")}</Button>
-          </View>
-        </View>
-      ) : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          {held && !comment.requiresAdoption && (
-            <Button disabled={busy} onPress={() => mutate(path, "PATCH", { expectedRevision: revision, reason: null })}>
-              {tr("Return to pending", "Remettre en attente")}
-            </Button>
-          )}
-          <Button secondary disabled={busy} onPress={() => { setText(comment.body); setAction("adopt"); }}>
-            {tr("Clarify or adopt", "Préciser ou reprendre")}
-          </Button>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setText(""); setAction("dismiss"); }}
-            style={{ padding: 10 }}>
-            <Label style={{ color: "#9B2F2F" }}>{tr("Dismiss request", "Écarter la demande")}</Label>
-          </Pressable>
-        </View>
-      )}
+  return <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 16, gap: 9 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+      {comment.tag && <EditorialTag tag={comment.tag} />}
+      <Label style={{ color: colors.green, fontSize: 13 }}>{tr("Pending", "En attente")}</Label>
+      <Label style={{ color: colors.muted, fontSize: 13 }}>{comment.author.name}</Label>
     </View>
-  );
+    {!!comment.passage && <Label style={{ color: colors.muted }}>{comment.passage}</Label>}
+    <EditorialBody body={comment.body} />
+  </View>;
 }
 
 function ReviewList() {
   const { language, request, tr } = useApp();
-  const [data, setData] = useState<Dashboard | null>(null);
+  const [items, setItems] = useState<ReviewLesson[] | null>(null);
   const [error, setError] = useState("");
-  const [pages, setPages] = useState<string[]>([""]);
+  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const loadPages = (next: string[]) => { setData(null); setError(""); setPages(next); };
-  const refresh = () => loadPages([...pages]);
+  const refresh = () => { setItems(null); setError(""); setReload(v => v + 1); };
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    const cursor = pages[pages.length - 1];
-    const url = "/admin/review-dashboard" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
-    request<unknown>(url).then(value => {
-      const result = ReviewDashboardSchema.parse(value);
-      if (active) { setError(""); setData(result); }
-    }).catch(() => {
-      if (active) {
-        setData(null);
-        setError(tr("Could not load reviews.", "Impossible de charger les révisions."));
-      }
+    const load = async () => {
+      const lessons = new Map<string, ReviewLesson>();
+      let cursor: string | null = null;
+      do {
+        const url = "/admin/review-dashboard" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
+        const page = ReviewDashboardSchema.parse(await request<unknown>(url));
+        if (!active) return;
+        page.items.forEach(lesson => lessons.set(lesson.id, lesson));
+        cursor = page.nextCursor;
+      } while (cursor);
+      if (active) { setError(""); setItems([...lessons.values()]); }
+    };
+    void load().catch(() => {
+      if (active) { setItems(null); setError(tr("Could not load reviews.", "Impossible de charger les révisions.")); }
     });
     return () => { active = false; };
-  }, [request, pages, tr]));
+  // The reload key deliberately invalidates the focused load after Refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, reload, tr]));
 
-  const mutate: Mutation = async (path, method, body) => {
+  const resetPublication = async (lesson: ReviewLesson) => {
     if (busy) return;
     setBusy(true);
     try {
-      await request(path, { method, body });
+      await request(`/admin/lessons/${lesson.id}/reset-publication`, { method: "POST", body: { expectedRevision: lesson.revision } });
       refresh();
     } catch (e) {
-      if (e instanceof ApiError && [401, 403].includes(e.status)) setData(null);
-      setError(tr("Could not save this decision. Refresh to check the latest state.",
-        "Impossible d’enregistrer la décision. Actualisez pour vérifier l’état actuel."));
+      if (e instanceof ApiError && [401, 403].includes(e.status)) setItems(null);
+      setError(tr("Could not reset publication. Refresh to check the latest state.", "Impossible de relancer la publication. Actualisez pour vérifier l’état actuel."));
     } finally { setBusy(false); }
   };
 
-  return (
-    <View style={{ gap: 20, maxWidth: 820, width: "100%", alignSelf: "center" }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
-        <Label display accessibilityRole="header" style={styles.title}>{tr("Editorial review", "Suivi éditorial")}</Label>
-        <Button secondary disabled={busy} onPress={refresh}>{tr("Refresh", "Actualiser")}</Button>
-      </View>
-      {!!error && <ErrorBox message={error} retry={refresh} />}
-      {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Label style={styles.subtitle}>
-        {pages.length > 1 ? tr("No further requests.", "Aucune autre demande.") :
-          tr("No open requests or failed publications.", "Aucune demande en cours ni publication en échec.")}
-      </Label>}
-      {data?.items.map(lesson => (
-        <View key={lesson.id} style={[styles.card, { gap: 15, padding: 18 }]}>
-          <View style={{ gap: 5 }}>
-            <Label style={styles.eyebrow}>
-              {lesson.published ? tr("Public", "Publique") : tr("Private", "Privée")}
-              {" · "}{tr("Revision", "Révision")} {lesson.revision}{" · "}
-              {lesson.completed ? tr("Admin requests only", "Demandes des administrateurs uniquement") :
-                `${lesson.checks}/3 ${tr("checks", "contrôles")}`}
-            </Label>
-            <Label display accessibilityRole="header" style={{ fontSize: 23, lineHeight: 30 }}>
-              {lesson.titles[language] || lesson.titles.en || lesson.titles.fr || lesson.id}
-            </Label>
-            <Label style={{ color: colors.muted, fontSize: 12 }}>{lesson.id}</Label>
-          </View>
-          {lesson.failedPublication && (
-            <View style={{ gap: 8 }}>
-              <Label style={{ color: "#9B2F2F" }}>{tr("Publication reached the three-attempt limit.", "La publication a atteint la limite de trois tentatives.")}</Label>
-              <Button secondary disabled={busy} onPress={() => mutate(`/admin/lessons/${lesson.id}/reset-publication`, "POST", { expectedRevision: lesson.revision })}>
-                {tr("Allow publication retries", "Autoriser de nouvelles tentatives")}
-              </Button>
-            </View>
-          )}
-          {lesson.comments.map(comment => (
-            <RequestRow key={comment.id} comment={comment} revision={lesson.revision} busy={busy} mutate={mutate} />
-          ))}
-        </View>
-      ))}
-      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-        {pages.length > 1 && <Button secondary disabled={busy} onPress={() => loadPages(pages.slice(0, -1))}>
-          {tr("Previous", "Précédent")}
-        </Button>}
-        {!!data?.nextCursor && <Button secondary disabled={busy} onPress={() => loadPages([...pages, data.nextCursor!])}>
-          {tr("Next", "Suivant")}
-        </Button>}
-      </View>
+  const titleOf = (lesson: ReviewLesson) => lesson.titles[language] || lesson.titles.en || lesson.titles.fr || tr("Untitled lesson", "Leçon sans titre");
+  const groups = new Map<string, { discipline: ReviewLesson["discipline"]; lessons: ReviewLesson[] }>();
+  for (const lesson of items ?? []) {
+    const group = groups.get(lesson.discipline.id) ?? { discipline: lesson.discipline, lessons: [] };
+    group.lessons.push(lesson);
+    groups.set(lesson.discipline.id, group);
+  }
+  const orderedGroups = [...groups.values()].sort((a, b) => a.discipline.order - b.discipline.order || a.discipline.id.localeCompare(b.discipline.id));
+
+  return <View style={{ gap: 24, maxWidth: 850, width: "100%", alignSelf: "center" }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+      <Label display accessibilityRole="header" style={styles.title}>{tr("Editorial review", "Suivi éditorial")}</Label>
+      <Button secondary disabled={busy} onPress={refresh}>{tr("Refresh", "Actualiser")}</Button>
     </View>
-  );
+    {!!error && <ErrorBox message={error} retry={refresh} />}
+    {!items && !error && <Loading />}
+    {items?.length === 0 && <Label style={styles.subtitle}>{tr("No pending requests or publications.", "Aucune demande ni publication en attente.")}</Label>}
+    {orderedGroups.map(({ discipline, lessons }) => <View key={discipline.id} style={{ gap: 12 }}>
+      <View style={{ backgroundColor: "#E5EBD8", borderRadius: 10, padding: 14, gap: 3 }}>
+        <Label display accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31 }}>
+          {discipline.names[language] || discipline.names.en || discipline.names.fr || tr("Discipline", "Discipline")}
+        </Label>
+        <Label style={{ color: colors.muted, fontSize: 13 }}>{lessons.length} {tr("lessons", "leçons")} · {lessons.reduce((sum, lesson) => sum + lesson.comments.length, 0)} {tr("pending comments", "commentaires en attente")}</Label>
+      </View>
+      {lessons.sort((a, b) => titleOf(a).localeCompare(titleOf(b), language)).map(lesson => <View key={lesson.id} style={[styles.card, { gap: 15, padding: 18 }]}>
+        <View style={{ gap: 5 }}>
+          <Label style={styles.eyebrow}>
+            {lesson.published ? tr("Public", "Publique") : tr("Private", "Privée")}
+            {" · "}{tr("Revision", "Révision")} {lesson.revision}{" · "}
+            {lesson.ready ? tr("Ready for publication", "Prête à être publiée") : lesson.completed ? tr("Review complete", "Révision terminée") : `${lesson.checks}/3 ${tr("checks", "contrôles")}`}
+          </Label>
+          <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id, review: "1" } }} style={{ color: colors.green, textDecorationLine: "underline", fontFamily: "Display", fontSize: 23, lineHeight: 31 }}>
+            {titleOf(lesson)} ↗
+          </Link>
+        </View>
+        {lesson.failedPublication && <View style={{ gap: 8 }}>
+          <Label style={{ color: "#9B2F2F" }}>{tr("Publication reached the three-attempt limit.", "La publication a atteint la limite de trois tentatives.")}</Label>
+          <Button secondary disabled={busy} onPress={() => resetPublication(lesson)}>{tr("Allow publication retries", "Autoriser de nouvelles tentatives")}</Button>
+        </View>}
+        {lesson.comments.map(comment => <RequestRow key={comment.id} comment={comment} />)}
+      </View>)}
+    </View>)}
+  </View>;
 }
 
 export default function Reviews() {
   const { session, tr } = useApp();
-  return <Shell>
-    {session?.user.isAdmin ? <ReviewList key={session.token} /> :
-      <Label>{tr("Admin access required.", "Accès réservé aux administrateurs.")}</Label>}
-  </Shell>;
+  return <Shell>{session?.user.isAdmin ? <ReviewList key={session.token} /> : <Label>{tr("Admin access required.", "Accès réservé aux administrateurs.")}</Label>}</Shell>;
 }

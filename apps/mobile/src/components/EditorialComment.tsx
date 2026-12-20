@@ -1,0 +1,36 @@
+import { View } from "react-native";
+import type { CommentTag } from "@omnilient/contracts";
+import { useApp } from "../lib/state";
+import { Label } from "./ui";
+
+const tagColors = {
+  accessibility_checking: { backgroundColor: "#E3EEDF", color: "#28563D" },
+  educational_value_checking: { backgroundColor: "#F4E9D1", color: "#77551D" },
+  fact_checking: { backgroundColor: "#E2EBF7", color: "#2E507D" },
+};
+
+export function EditorialTag({ tag }: { tag: CommentTag }) {
+  const { tr } = useApp();
+  const labels = {
+    accessibility_checking: tr("Accessibility", "Accessibilité"),
+    educational_value_checking: tr("Educational value", "Valeur pédagogique"),
+    fact_checking: tr("Fact checking", "Vérification des faits"),
+  };
+  const { backgroundColor, color } = tagColors[tag];
+  return <View style={{ backgroundColor, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5, alignSelf: "flex-start" }}>
+    <Label style={{ color, fontFamily: "Medium", fontSize: 13, lineHeight: 18 }}>{labels[tag]}</Label>
+  </View>;
+}
+
+export function EditorialBody({ body }: { body: string }) {
+  return <View style={{ gap: 5 }}>
+    {body.split(/\r?\n/).map((line, index) => {
+      const bullet = line.match(/^\s*[-*•]\s+(.+)$/);
+      if (!line.trim()) return null;
+      return bullet ? <View key={index} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <Label style={{ fontFamily: "Medium" }}>•</Label>
+        <Label style={{ flex: 1, lineHeight: 24 }}>{bullet[1]}</Label>
+      </View> : <Label key={index} style={{ lineHeight: 24 }}>{line}</Label>;
+    })}
+  </View>;
+}

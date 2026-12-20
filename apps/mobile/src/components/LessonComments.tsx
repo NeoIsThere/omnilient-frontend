@@ -14,30 +14,31 @@ import {
 import { api, ApiError } from "../lib/client";
 import { useApp } from "../lib/state";
 import { Button, colors, ErrorBox, Label, styles } from "./ui";
+import { EditorialBody, EditorialTag } from "./EditorialComment";
 
 const pageSize = 20;
 
-export function LessonComments({ lessonId }: { lessonId: string }) {
+export function LessonComments({ lessonId, privatePreview = false }: { lessonId: string; privatePreview?: boolean }) {
   const { session } = useApp();
   // Remount all discussion state on account, permission or lesson changes.
-  return <LessonDiscussion key={JSON.stringify([lessonId, session?.token, session?.user.isAdmin])} lessonId={lessonId} />;
+  return <LessonDiscussion key={JSON.stringify([lessonId, privatePreview, session?.token, session?.user.isAdmin])} lessonId={lessonId} privatePreview={privatePreview} />;
 }
 
-function LessonDiscussion({ lessonId }: { lessonId: string }) {
+function LessonDiscussion({ lessonId, privatePreview }: { lessonId: string; privatePreview: boolean }) {
   const { language, tr, session, request } = useApp();
   const path = `/lessons/${lessonId}/comments`;
   const adminPath = `/admin/lessons/${lessonId}/comments`;
   const admin = session?.user.isAdmin === true;
   const [page, setPage] = useState<LessonCommentPage | null>(null);
   const [draft, setDraft] = useState("");
-  const [tag, setTag] = useState<CommentTag | null>(null);
+  const [tag, setTag] = useState<CommentTag | null>(privatePreview ? "accessibility_checking" : null);
   const [passage, setPassage] = useState("");
   const [feedback, setFeedback] = useState<ReturnType<typeof CommentFeedbackSchema.parse> | null>(null);
   const [feedbackError, setFeedbackError] = useState("");
   const [feedbackRetry, setFeedbackRetry] = useState(0);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [pending, setPending] = useState<"post" | "more" | "delete" | "requeue" | null>(null);
+  const [pending, setPending] = useState<"post" | "more" | "delete" | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const tagLabels: Record<CommentTag, string> = {
     accessibility_checking: tr("Accessibility", "Accessibilité"),
@@ -46,6 +47,7 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
   };
 
   useEffect(() => {
+    if (privatePreview) return;
     let active = true;
     api<unknown>(`${path}?limit=${pageSize}`)
       .then((value) => {
@@ -59,7 +61,7 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
         if (active) setError(tr("Comments could not be loaded.", "Impossible de charger les commentaires."));
       });
     return () => { active = false; };
-  }, [path, retry, tr]);
+  }, [path, privatePreview, retry, tr]);
 
   useEffect(() => {
     if (!admin) return;
@@ -152,23 +154,6 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
     }
   };
 
-  const requeue = async (comment: LessonComment) => {
-    if (!admin || !feedback || pending) return;
-    setPending("requeue");
-    try {
-      const value = await request<unknown>(`${adminPath}/${comment.id}`, {
-        method: "PATCH",
-        body: { expectedRevision: feedback.revision, reason: null },
-      });
-      const updated = LessonCommentSchema.parse(value);
-      setFeedback(old => old && { ...old, items: old.items.map(item => item.id === updated.id ? updated : item) });
-    } catch (e) {
-      privateFailure(e, tr("Could not return feedback to the queue. Refresh and retry.", "Impossible de remettre la remarque en attente. Actualisez et réessayez."));
-    } finally {
-      setPending(null);
-    }
-  };
-
   const renderComment = (comment: LessonComment) => (
     <View key={comment.id} style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 16, gap: 7 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 8 }}>
@@ -179,31 +164,24 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
       </View>
       {comment.tag && (
         <View style={{ gap: 4 }}>
-          <Label style={{ fontFamily: "Medium", color: colors.green }}>{tagLabels[comment.tag]}</Label>
+          <EditorialTag tag={comment.tag} />
           <Label style={{ color: colors.muted, fontSize: 13 }}>
-            {comment.status === "dismissed" ? tr("Dismissed · Closed", "Écartée · Clôturée") :
+            {comment.status === "skipped" || comment.status === "dismissed" || comment.status === "needs_review" ? tr("Skipped · Closed", "Ignorée · Clôturée") :
               comment.status === "implemented" ? tr("Implemented · Handled", "Mise en œuvre · Traitée") :
-              comment.status === "needs_review" ? tr("Needs human review · Unhandled", "Examen humain requis · Non traitée") :
                 tr("Pending · Unhandled", "En attente · Non traitée")}
             {comment.implementedRevision ? ` · ${tr("Revision", "Révision")} ${comment.implementedRevision}` : ""}
           </Label>
           {!!comment.passage && <Label style={{ color: colors.muted }}>{comment.passage}</Label>}
         </View>
       )}
-      <Label style={{ lineHeight: 26 }}>{comment.body}</Label>
-      {!!comment.reviewReason && <Label style={{ color: "#885B27" }}>{tr("Reason for review", "Motif de l’examen")} · {comment.reviewReason === "Author no longer has admin access." ? tr(comment.reviewReason, "L’auteur a perdu ses droits d’administration.") : comment.reviewReason}</Label>}
-      {!!comment.decisionReason && <Label style={{ color: colors.muted }}>{tr("Decision", "Décision")} · {comment.decisionReason === "Replaced by an administrator's adopted request." ? tr(comment.decisionReason, "Demande remplacée par celle d’un administrateur.") : comment.decisionReason}</Label>}
+      {comment.tag ? <EditorialBody body={comment.body} /> : <Label style={{ lineHeight: 26 }}>{comment.body}</Label>}
+      {!!(comment.decisionReason || comment.reviewReason) && <Label style={{ color: colors.muted }}>{tr("Skip reason", "Motif de la mise de côté")} · {comment.decisionReason || comment.reviewReason}</Label>}
       {comment.tag && !comment.handled && (
         <Pressable accessibilityRole="link" onPress={() => router.push("/reviews")}>
           <Label style={{ color: colors.green, textDecorationLine: "underline" }}>
             {tr("Manage in Reviews", "Gérer dans Révisions")}
           </Label>
         </Pressable>
-      )}
-      {comment.status === "needs_review" && !comment.requiresAdoption && (
-        <Button secondary disabled={!!pending} style={{ alignSelf: "flex-start" }} onPress={() => requeue(comment)}>
-          {tr("Return to pending", "Remettre en attente")}
-        </Button>
       )}
       {!comment.tag && (session?.user.id === comment.author.id || admin) && (
         confirmId === comment.id ? (
@@ -236,7 +214,7 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
             <View style={{ gap: 8 }}>
               <Label style={{ fontFamily: "Medium" }}>{tr("Comment type", "Type de commentaire")}</Label>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {[null, ...CommentTagSchema.options].map(option => (
+                {(privatePreview ? [...CommentTagSchema.options] : [null, ...CommentTagSchema.options]).map(option => (
                   <Pressable key={option ?? "public"} accessibilityRole="button" accessibilityState={{ selected: tag === option }}
                     disabled={!!pending || (!!option && !feedback)} onPress={() => setTag(option)}
                     style={{ borderWidth: 1, borderColor: tag === option ? colors.green : colors.line, borderRadius: 10, padding: 10, backgroundColor: tag === option ? colors.lime : colors.paper }}>
@@ -276,7 +254,7 @@ function LessonDiscussion({ lessonId }: { lessonId: string }) {
           {tr("Sign in to comment", "Connectez-vous pour commenter")}
         </Button>
       )}
-      {!page && !error && <Label style={{ color: colors.muted }}>{tr("Loading comments…", "Chargement des commentaires…")}</Label>}
+      {!privatePreview && !page && !error && <Label style={{ color: colors.muted }}>{tr("Loading comments…", "Chargement des commentaires…")}</Label>}
       {!!error && <ErrorBox message={error} retry={!page ? () => { setError(""); setRetry((v) => v + 1); } : undefined} />}
       {page?.items.length === 0 && !page.nextCursor && (
         <Label style={{ color: colors.muted }}>{tr("Be the first to comment.", "Soyez la première personne à commenter.")}</Label>

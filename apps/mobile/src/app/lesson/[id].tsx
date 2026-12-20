@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Linking, Pressable, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import type { LessonContent, QuizMetadata } from "@omnilient/contracts";
+import { LessonContentSchema, type LessonContent, type QuizMetadata } from "@omnilient/contracts";
 import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
@@ -20,16 +20,17 @@ import {
   styles,
 } from "../../components/ui";
 export default function LessonRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { language } = useApp();
-  return <Lesson key={`${id}:${language}`} id={id} />;
+  const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
+  const { language, session } = useApp();
+  return <Lesson key={`${id}:${language}:${session?.token ?? ""}:${session?.user.isAdmin}:${review ?? ""}`} id={id} review={review === "1"} />;
 }
-function Lesson({ id }: { id: string }) {
+function Lesson({ id, review }: { id: string; review: boolean }) {
   const {
       tr,
       catalog,
       language,
       session,
+      request,
       progress,
       saveProgress,
       error: catalogError,
@@ -42,13 +43,15 @@ function Lesson({ id }: { id: string }) {
     [saveError, setSaveError] = useState(""),
     [busy, setBusy] = useState(false),
     [attempt, setAttempt] = useState(0);
+  const [previewTopicId, setPreviewTopicId] = useState<string | null>(null);
   const discipline = catalog?.disciplines.find((d) =>
-    d.topics.some((t) => t.lessons.some((l) => l.id === id)));
-  const topic = discipline?.topics.find((t) => t.lessons.some((l) => l.id === id));
+    d.topics.some((t) => t.id === previewTopicId || t.lessons.some((l) => l.id === id)));
+  const topic = discipline?.topics.find((t) => t.id === previewTopicId || t.lessons.some((l) => l.id === id));
   const metadata = topic?.lessons.find((l) => l.id === id);
+  const adminPreview = !!session?.user.isAdmin && (review || !metadata);
   const numbers = discipline ? numberTopics(discipline.topics) : new Map<string, string>();
   useEffect(() => {
-    if (!catalog || !metadata) return;
+    if (!catalog || adminPreview || !metadata) return;
     let active = true;
     content("lessons", catalog.cdnBaseUrl, id, language, metadata.version)
       .then((v) => {
@@ -78,7 +81,19 @@ function Lesson({ id }: { id: string }) {
     return () => {
       active = false;
     };
-  }, [catalog, metadata, id, language, attempt]);
+  }, [catalog, metadata, id, language, attempt, adminPreview]);
+  useEffect(() => {
+    if (!catalog || !adminPreview) return;
+    let active = true;
+    request<{ topicId: string; translations: { language: string; version: number; content: unknown }[] }>(`/admin/lessons/${id}`)
+      .then(result => {
+        const latest = result.translations.filter(t => t.language === language).sort((a, b) => b.version - a.version)[0];
+        if (!latest) throw new Error(tr("This lesson is not available in this language.", "Cette leçon n’est pas disponible dans cette langue."));
+        const value = LessonContentSchema.parse(latest.content);
+        if (active) { setDocument(value); setPreviewTopicId(result.topicId); setError(""); }
+      }).catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [catalog, adminPreview, id, language, attempt, request, tr]);
   const completed = progress.some((p) => p.lessonId === id && p.completed);
   const save = async () => {
     if (!session) {
@@ -113,7 +128,7 @@ function Lesson({ id }: { id: string }) {
         <ErrorBox message={catalogError} retry={retry} />
       ) : !catalog ? (
         <Loading />
-      ) : !metadata ? (
+      ) : !metadata && !adminPreview ? (
         <ErrorBox
           message={tr(
             "This lesson is not available in this language.",
@@ -127,11 +142,8 @@ function Lesson({ id }: { id: string }) {
       ) : (
         <View style={{ maxWidth: 780, alignSelf: "center", width: "100%" }}>
           <Label style={styles.eyebrow}>
-            {catalog.disciplines
-              .find((d) =>
-                d.topics.some((t) => t.lessons.some((l) => l.id === id)),
-              )
-              ?.name.toLocaleUpperCase(language)}
+            {discipline?.name.toLocaleUpperCase(language)}
+            {adminPreview && ` · ${tr("EDITORIAL PREVIEW", "APERÇU ÉDITORIAL")}`}
           </Label>
           <MarkdownContent
             markdown={topic ? displayLessonTitle(document.title, topic.id, numbers) : document.title}
@@ -253,7 +265,7 @@ function Lesson({ id }: { id: string }) {
               </View>
             ))}
           </View> : null}
-          <View
+          {!adminPreview && <View
             style={{
               backgroundColor: "#E5EBD8",
               padding: 28,
@@ -297,8 +309,8 @@ function Lesson({ id }: { id: string }) {
               </Label>
             )}
             {!!saveError && <ErrorBox message={saveError} />}
-          </View>
-          <LessonComments lessonId={id} />
+          </View>}
+          <LessonComments lessonId={id} privatePreview={!metadata} />
         </View>
       )}
     </Shell>

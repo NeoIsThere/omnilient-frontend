@@ -452,7 +452,7 @@ export const LessonCommentSchema = z.object({
   lessonId: IdSchema,
   author: z.object({ id: z.uuid(), name: z.string() }),
   tag: CommentTagSchema.nullable().optional(),
-  status: z.enum(["pending", "needs_review", "implemented", "dismissed"]).nullable().optional(),
+  status: z.enum(["pending", "implemented", "skipped", "needs_review", "dismissed"]).nullable().optional(),
   requiresAdoption: z.boolean().optional(),
   decisionBy: z.uuid().nullable().optional(),
   decisionAt: z.iso.datetime().nullable().optional(),
@@ -475,24 +475,25 @@ export const SubmitCommentReviewSchema = z.object({
     issueKey: z.string().regex(/^[a-z0-9-]{1,100}$/),
     body: CreateLessonCommentSchema.shape.body,
     passage: z.string().trim().min(1).max(500).optional(),
+    // Legacy reviewReason is accepted as a skip reason for in-flight clients.
+    skipReason: z.string().trim().min(1).max(500).optional(),
     reviewReason: z.string().trim().min(1).max(500).optional(),
   }).strict()).max(100),
 }).strict();
 export const CommentDecisionSchema = z.object({
   expectedRevision: VersionSchema,
-  reason: z.string().trim().min(1).max(500).nullable(),
+  reason: z.string().trim().min(1).max(500),
 }).strict();
-export const AdminCommentActionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("dismiss"), expectedRevision: VersionSchema,
-    reason: z.string().trim().min(1).max(500) }).strict(),
-  z.object({ action: z.literal("adopt"), expectedRevision: VersionSchema,
-    body: CreateLessonCommentSchema.shape.body }).strict(),
-]);
+export const AdminCommentActionSchema = z.object({
+  action: z.enum(["skip", "dismiss"]), expectedRevision: VersionSchema,
+  reason: z.string().trim().min(1).max(500),
+}).strict();
 export const ReviewDashboardSchema = z.object({
   items: z.array(z.object({
     id: IdSchema, revision: VersionSchema, published: z.boolean(),
     titles: z.object({ en: z.string().optional(), fr: z.string().optional() }),
-    completed: z.boolean(), checks: z.number(), failedPublication: z.boolean(),
+    discipline: z.object({ id: IdSchema, order: z.number(), names: z.object({ en: z.string().optional(), fr: z.string().optional() }) }),
+    completed: z.boolean(), checks: z.number(), ready: z.boolean(), failedPublication: z.boolean(),
     comments: z.array(LessonCommentSchema),
   })),
   nextCursor: IdSchema.nullable(),
