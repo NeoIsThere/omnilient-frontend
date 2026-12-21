@@ -90,12 +90,12 @@ export function TopicTree({ topics, query = "" }: { topics: Topic[]; query?: str
               const editorialComplete = editorialCompleteIds?.has(lesson.id);
               return <Link key={lesson.id} href={`/lesson/${lesson.id}`} asChild>
                 <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}${editorialComplete ? `, ${tr("Editorial review complete", "Révision éditoriale terminée")}` : ""}`}
-                  onHoverIn={() => { if (catalog) content("lessons", catalog.cdnBaseUrl, lesson.id, language, lesson.version).catch(() => {}); }}
+                  onHoverIn={() => { if (catalog) content("lessons", catalog.cdnBaseUrl, lesson.id, lesson.language, lesson.version).catch(() => {}); }}
                   style={{ marginLeft: 24, marginBottom: 10, padding: 14, borderWidth: 1, borderColor: editorialComplete ? "#83AA87" : colors.line, borderRadius: 10, backgroundColor: "#F0F4E9", flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Label style={{ fontFamily: "Medium", fontSize: 14 }}>{displayLessonTitle(lesson.title, topic.id, numbers)}</Label>
                     <EditorialCompleteBadge lessonId={lesson.id} />
-                    <Label style={{ fontSize: 11, color: colors.muted }}>{lesson.minutes} min · {completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}</Label>
+                    <Label style={{ fontSize: 11, color: colors.muted }}>{lesson.minutes} min · {completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}{lesson.language !== language ? ` · ${tr("English", "Anglais")}` : ""}</Label>
                   </View>
                   <Label>{completed ? "✓" : "→"}</Label>
                 </Pressable>

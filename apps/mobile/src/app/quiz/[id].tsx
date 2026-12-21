@@ -21,11 +21,11 @@ import {
   styles,
 } from "../../components/ui";
 export default function QuizRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, contentLanguage } = useLocalSearchParams<{ id: string; contentLanguage?: string }>();
   const { language } = useApp();
-  return <Quiz key={`${id}:${language}`} id={id} />;
+  return <Quiz key={`${id}:${language}:${contentLanguage ?? ""}`} id={id} contentLanguage={contentLanguage === "en" || contentLanguage === "fr" ? contentLanguage : language} />;
 }
-function Quiz({ id }: { id: string }) {
+function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr" }) {
   const {
     tr,
     language,
@@ -46,13 +46,13 @@ function Quiz({ id }: { id: string }) {
   useEffect(() => {
     if (!catalog) return;
     let active = true;
-    api<QuizMetadata>(`/quizzes/${id}?language=${language}`)
+    api<QuizMetadata>(`/quizzes/${id}?language=${contentLanguage}`)
       .then(async (m) => {
         const q = await content(
           "quizzes",
           catalog.cdnBaseUrl,
           id,
-          language,
+          m.language,
           m.version,
         );
         if (q.quizVersion !== m.quizVersion)
@@ -69,7 +69,7 @@ function Quiz({ id }: { id: string }) {
     return () => {
       active = false;
     };
-  }, [id, language, catalog, attempt]);
+  }, [id, contentLanguage, catalog, attempt]);
   const answered =
     quiz?.questions.filter((q) => responses[q.id]?.trim()).length || 0;
   const submit = async () => {
@@ -127,6 +127,9 @@ function Quiz({ id }: { id: string }) {
           <Loading />
         ) : (
           <>
+            {quiz.language !== language && <Label style={{ color: colors.muted, marginBottom: 8 }}>
+              {tr("Available in English while translation is pending.", "Disponible en anglais en attendant la traduction.")}
+            </Label>}
             <Label style={styles.eyebrow}>
               {tr("A MOMENT TO REFLECT", "UN MOMENT POUR RÉFLÉCHIR")}
             </Label>

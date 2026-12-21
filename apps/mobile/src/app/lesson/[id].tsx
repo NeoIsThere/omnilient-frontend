@@ -54,7 +54,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
   useEffect(() => {
     if (!catalog || adminPreview || !metadata) return;
     let active = true;
-    content("lessons", catalog.cdnBaseUrl, id, language, metadata.version)
+    content("lessons", catalog.cdnBaseUrl, id, metadata.language, metadata.version)
       .then((v) => {
         if (active) {
           setDocument(v);
@@ -64,7 +64,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
       .catch((e) => {
         if (active) setError(e.message);
       });
-    api<QuizMetadata[]>(`/lessons/${id}/quizzes?language=${language}`)
+    api<QuizMetadata[]>(`/lessons/${id}/quizzes?language=${metadata.language}`)
       .then((v) => {
         if (active) {
           setQuizzes(v);
@@ -73,7 +73,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
               "quizzes",
               catalog.cdnBaseUrl,
               q.id,
-              language,
+              q.language,
               q.version,
             ).catch(() => {});
         }
@@ -88,7 +88,10 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
     let active = true;
     request<{ topicId: string; translations: { language: string; version: number; content: unknown }[] }>(`/admin/lessons/${id}`)
       .then(result => {
-        const latest = result.translations.filter(t => t.language === language).sort((a, b) => b.version - a.version)[0];
+        const versions = [...result.translations].sort((a, b) => b.version - a.version);
+        const preferred = versions.find(t => t.language === language);
+        const english = versions.find(t => t.language === "en");
+        const latest = language === "fr" && english && (!preferred || english.version > preferred.version) ? english : preferred;
         if (!latest) throw new Error(tr("This lesson is not available in this language.", "Cette leçon n’est pas disponible dans cette langue."));
         const value = LessonContentSchema.parse(latest.content);
         if (active) { setDocument(value); setPreviewTopicId(result.topicId); setError(""); }
@@ -147,6 +150,9 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             {adminPreview && ` · ${tr("EDITORIAL PREVIEW", "APERÇU ÉDITORIAL")}`}
           </Label>
           {session?.user.isAdmin && <EditorialCompleteBadge lessonId={id} />}
+          {document.language !== language && <Label style={{ color: colors.muted, marginTop: 6 }}>
+            {tr("Available in English while translation is pending.", "Disponible en anglais en attendant la traduction.")}
+          </Label>}
           <MarkdownContent
             markdown={topic ? displayLessonTitle(document.title, topic.id, numbers) : document.title}
             accessibilityRole="header"
@@ -297,7 +303,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
                     : tr("Mark as complete", "Marquer comme terminée")}
               </Button>
               {quizzes.map((q) => (
-                <Button key={q.id} onPress={() => router.push(`/quiz/${q.id}`)}>
+                <Button key={q.id} onPress={() => router.push({ pathname: "/quiz/[id]", params: { id: q.id, contentLanguage: q.language } })}>
                   {tr("Take the quiz", "Faire le quiz")} →
                 </Button>
               ))}
