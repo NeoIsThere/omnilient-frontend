@@ -28,7 +28,7 @@ export default function SignIn() {
       });
       setSession(response);
       router.replace(
-        returnTo && /^\/(lesson|quiz)\/[a-z0-9-]+$/.test(returnTo)
+        returnTo && /^(?:\/lesson\/[a-z0-9-]+|\/quiz\/[a-z0-9-]+(?:\?contentLanguage=(?:en|fr))?)$/.test(returnTo)
           ? (returnTo as "/")
           : "/progress",
       );

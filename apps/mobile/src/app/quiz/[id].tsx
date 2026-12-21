@@ -76,7 +76,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
     if (!session) {
       router.push({
         pathname: "/sign-in",
-        params: { returnTo: `/quiz/${id}` },
+        params: { returnTo: `/quiz/${id}?contentLanguage=${contentLanguage}` },
       });
       return;
     }

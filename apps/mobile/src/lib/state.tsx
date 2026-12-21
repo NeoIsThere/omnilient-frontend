@@ -174,7 +174,7 @@ function useStateValue() {
             "lessons",
             data.cdnBaseUrl,
             first.id,
-            language,
+            first.language,
             first.version,
           ).catch(() => {});
       })
