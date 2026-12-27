@@ -42,6 +42,8 @@ function LessonDiscussion({ lessonId, privatePreview }: { lessonId: string; priv
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const tagLabels: Record<CommentTag, string> = {
     accessibility_checking: tr("Accessibility", "Accessibilité"),
+    topic_coverage_checking: tr("Topic coverage", "Couverture du programme"),
+    image_review: tr("Image review", "Révision des illustrations"),
     educational_value_checking: tr("Educational value", "Valeur pédagogique"),
     fact_checking: tr("Fact checking", "Vérification des faits"),
   };

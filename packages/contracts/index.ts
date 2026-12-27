@@ -447,7 +447,9 @@ export interface Progress {
   updatedAt: string;
 }
 export const LESSON_COMMENT_MAX_LENGTH = 2000;
-export const CommentTagSchema = z.enum(["accessibility_checking", "educational_value_checking", "fact_checking"]);
+// Only these three specialists participate in the publication round.
+export const ReviewTagSchema = z.enum(["accessibility_checking", "topic_coverage_checking", "fact_checking"]);
+export const CommentTagSchema = z.enum([...ReviewTagSchema.options, "educational_value_checking", "image_review"]);
 export type CommentTag = z.infer<typeof CommentTagSchema>;
 export const CreateLessonCommentSchema = z.object({
   tag: CommentTagSchema.optional(),
@@ -477,7 +479,7 @@ export const LessonCommentSchema = z.object({
 });
 export const SubmitCommentReviewSchema = z.object({
   expectedRevision: VersionSchema,
-  tag: CommentTagSchema,
+  tag: ReviewTagSchema,
   findings: z.array(z.object({
     issueKey: z.string().regex(/^[a-z0-9-]{1,100}$/),
     body: CreateLessonCommentSchema.shape.body,

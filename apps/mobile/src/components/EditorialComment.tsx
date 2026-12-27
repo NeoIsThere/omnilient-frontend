@@ -5,6 +5,8 @@ import { Label } from "./ui";
 
 const tagColors = {
   accessibility_checking: { backgroundColor: "#E3EEDF", color: "#28563D" },
+  topic_coverage_checking: { backgroundColor: "#EDE5FA", color: "#5B368C" },
+  image_review: { backgroundColor: "#D6F1F1", color: "#155C64" },
   educational_value_checking: { backgroundColor: "#F4E9D1", color: "#77551D" },
   fact_checking: { backgroundColor: "#E2EBF7", color: "#2E507D" },
 };
@@ -13,6 +15,8 @@ export function EditorialTag({ tag }: { tag: CommentTag }) {
   const { tr } = useApp();
   const labels = {
     accessibility_checking: tr("Accessibility", "Accessibilité"),
+    topic_coverage_checking: tr("Topic coverage", "Couverture du programme"),
+    image_review: tr("Image review", "Révision des illustrations"),
     educational_value_checking: tr("Educational value", "Valeur pédagogique"),
     fact_checking: tr("Fact checking", "Vérification des faits"),
   };
