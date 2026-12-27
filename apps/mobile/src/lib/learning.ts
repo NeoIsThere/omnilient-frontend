@@ -2,7 +2,12 @@ import type { Topic, Progress } from "@omnilient/contracts";
 import { numberTopics } from "./topic-numbering";
 
 export function percent(done: number, total: number) {
-  return total ? Math.min(done < total ? 99 : 100, Math.round(100 * done / total)) : 0;
+  if (!total || !done) return 0;
+  if (done >= total) return 100;
+  const value = 100 * done / total;
+  if (value < 1) return Math.max(0.1, Math.round(value * 10) / 10);
+  if (value > 99) return Math.min(99.9, Math.round(value * 10) / 10);
+  return Math.round(value);
 }
 
 export function duration(seconds: number) {

@@ -22,7 +22,9 @@ test("chapter and discipline include planned and private slots and question-weig
   assert.deepEqual(byTopic.get("root"), all);
   assert.equal(percent(all.correct, all.answered), 70);
   assert.equal(percent(0, 0), 0);
-  assert.equal(percent(209, 210), 99);
+  assert.equal(percent(1, 1054), 0.1);
+  assert.equal(percent(209, 210), 99.5);
+  assert.equal(percent(1053, 1054), 99.9);
   assert.equal(duration(3780), "1 h 3 min");
 });
 
