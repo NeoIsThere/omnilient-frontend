@@ -18,7 +18,7 @@ const records = [
 
 test("chapter and discipline include planned and private slots and question-weighted accuracy", () => {
   const { all, byTopic } = statistics(topics, records);
-  assert.deepEqual(all, { total: 4, implemented: 3, essential: 2, done: 1, starsDone: 0, seconds: 70, correct: 7, answered: 10 });
+  assert.deepEqual(all, { total: 4, implemented: 3, essential: 2, done: 1, starsDone: 0, essentialRemainingSeconds: 2160, seconds: 70, correct: 7, answered: 10 });
   assert.deepEqual(byTopic.get("root"), all);
   assert.equal(percent(all.correct, all.answered), 70);
   assert.equal(percent(0, 0), 0);
@@ -26,6 +26,26 @@ test("chapter and discipline include planned and private slots and question-weig
   assert.equal(percent(209, 210), 99.5);
   assert.equal(percent(1053, 1054), 99.9);
   assert.equal(duration(3780), "1 h 3 min");
+});
+
+test("remaining Essentials reading time includes every planned slot and follows completed lessons", () => {
+  const curriculum = [
+    { ...topics[0], lessons: [{ ...topics[0].lessons[0], minutes: 10 }] },
+    topics[1],
+    topics[2],
+    { ...topics[3], essential: true, implemented: false },
+    topics[4],
+  ];
+  const initial = statistics(curriculum, records).all;
+  assert.equal(initial.essential, 3);
+  assert.equal(initial.essentialRemainingSeconds, 15 * 60 + 2 * 18 * 60);
+
+  const finished = records.map(p => p.lessonId === "two" ? { ...p, completed: true } : p);
+  const { all, byTopic } = statistics(curriculum, finished);
+  assert.equal(all.starsDone, 1);
+  assert.equal(all.essentialRemainingSeconds, 2 * 18 * 60);
+  assert.equal(byTopic.get("root")?.essentialRemainingSeconds, all.essentialRemainingSeconds);
+  assert.equal(byTopic.get("c")?.essentialRemainingSeconds, 0);
 });
 
 test("resume only the latest visit and never reopen an older unfinished lesson", () => {

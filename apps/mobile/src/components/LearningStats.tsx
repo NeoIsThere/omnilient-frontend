@@ -28,7 +28,7 @@ export function Meter({ label, done, total }: { label: string; done: number; tot
 }
 
 export function LearningStats({ stats: s, detail = false }: { stats: Stats; detail?: boolean }) {
-  const { tr, adminView, progressError } = useApp();
+  const { tr, adminView, progressError, progressReady } = useApp();
   return <View style={{ gap: 12, marginVertical: 14 }}>
     <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>
       {adminView ? `${s.implemented} / ${s.total} ${tr("lessons implemented", "leçons créées")}` : `${s.total} ${tr("lessons", "leçons")}`}
@@ -36,6 +36,16 @@ export function LearningStats({ stats: s, detail = false }: { stats: Stats; deta
     {progressError ? <Label>{tr("Progress unavailable", "Progression indisponible")}</Label> : <>
       <Meter label={tr("Completed", "Terminées")} done={s.done} total={s.total} />
       <Meter label={tr("★ Essentials", "★ Essentielles")} done={s.starsDone} total={s.essential} />
+      {detail && progressReady && s.essential > 0 && (
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <Label style={{ fontSize: 13, color: colors.muted }}>
+            {tr("Estimated reading time left · all Essentials", "Temps de lecture restant estimé · toutes les essentielles")}
+          </Label>
+          <Label style={{ fontSize: 13, fontFamily: "Medium" }}>
+            {s.essentialRemainingSeconds ? `≈ ${duration(s.essentialRemainingSeconds)}` : "0 min"}
+          </Label>
+        </View>
+      )}
       {detail && <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
         <Label style={{ fontSize: 13 }}>{duration(s.seconds)} · {tr("Learning time", "Temps d’apprentissage")}</Label>
         <Label style={{ fontSize: 13 }}>{s.answered ? `${percent(s.correct, s.answered)}% (${s.correct}/${s.answered})` : "—"} · {tr("Quiz accuracy", "Bonnes réponses")}</Label>

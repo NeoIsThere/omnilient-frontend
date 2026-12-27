@@ -33,9 +33,15 @@ export function bookmark(topics: Topic[], progress: Progress[]) {
 }
 
 function empty() {
-  return { total: 0, done: 0, essential: 0, starsDone: 0, implemented: 0, seconds: 0, correct: 0, answered: 0 };
+  return { total: 0, done: 0, essential: 0, starsDone: 0, essentialRemainingSeconds: 0, implemented: 0, seconds: 0, correct: 0, answered: 0 };
 }
 export type Stats = ReturnType<typeof empty>;
+
+function estimatedReadingSeconds(topic: Topic) {
+  const minutes = topic.lessons.find(l => Number.isFinite(l.minutes) && l.minutes > 0)?.minutes;
+  // Allow extra time for understanding worked examples; planned lessons have no duration yet.
+  return Math.round((minutes === undefined ? 18 : minutes * 1.5) * 60);
+}
 
 export function statistics(topics: Topic[], progress: Progress[]) {
   const all = empty();
@@ -46,6 +52,7 @@ export function statistics(topics: Topic[], progress: Progress[]) {
     if (!t.isLesson && !t.lessons.length) continue;
     const records = t.lessons.flatMap(l => byLesson.get(l.id) ?? []);
     const done = records.some(p => p.completed);
+    const remaining = t.essential && !done ? estimatedReadingSeconds(t) : 0;
     const targets = new Set([all]);
     let id: string | null | undefined = t.id;
     while (id && byTopic.has(id) && !targets.has(byTopic.get(id)!)) {
@@ -59,6 +66,7 @@ export function statistics(topics: Topic[], progress: Progress[]) {
       if (t.essential) {
         s.essential++;
         if (done) s.starsDone++;
+        s.essentialRemainingSeconds += remaining;
       }
       for (const p of records) {
         s.seconds += p.seconds ?? 0;
