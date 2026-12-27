@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Linking, Pressable, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { LessonContentSchema, type LessonContent, type QuizMetadata } from "@omnilient/contracts";
+import { useLearningTime } from "../../lib/use-learning-time";
 import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
@@ -22,8 +23,8 @@ import {
 } from "../../components/ui";
 export default function LessonRoute() {
   const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
-  const { language, session } = useApp();
-  return <Lesson key={`${id}:${language}:${session?.token ?? ""}:${session?.user.isAdmin}:${review ?? ""}`} id={id} review={review === "1"} />;
+  const { language, session, adminView } = useApp();
+  return <Lesson key={`${id}:${language}:${session?.token ?? ""}:${adminView}:${review ?? ""}`} id={id} review={review === "1"} />;
 }
 function Lesson({ id, review }: { id: string; review: boolean }) {
   const {
@@ -32,7 +33,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
       language,
       session,
       request,
-      progress,
+      adminView, progress,
       saveProgress,
       error: catalogError,
       retry,
@@ -42,14 +43,13 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
     [quizzes, setQuizzes] = useState<QuizMetadata[]>([]),
     [error, setError] = useState(""),
     [saveError, setSaveError] = useState(""),
-    [busy, setBusy] = useState(false),
     [attempt, setAttempt] = useState(0);
   const [previewTopicId, setPreviewTopicId] = useState<string | null>(null);
   const discipline = catalog?.disciplines.find((d) =>
     d.topics.some((t) => t.id === previewTopicId || t.lessons.some((l) => l.id === id)));
   const topic = discipline?.topics.find((t) => t.id === previewTopicId || t.lessons.some((l) => l.id === id));
   const metadata = topic?.lessons.find((l) => l.id === id);
-  const adminPreview = !!session?.user.isAdmin && (review || !metadata);
+  const adminPreview = adminView && (review || !metadata);
   const numbers = discipline ? numberTopics(discipline.topics) : new Map<string, string>();
   useEffect(() => {
     if (!catalog || adminPreview || !metadata) return;
@@ -99,33 +99,20 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
     return () => { active = false; };
   }, [catalog, adminPreview, id, language, attempt, request, tr]);
   const completed = progress.some((p) => p.lessonId === id && p.completed);
-  const save = async () => {
-    if (!session) {
-      router.push({
-        pathname: "/sign-in",
-        params: { returnTo: `/lesson/${id}` },
-      });
-      return;
-    }
-    setBusy(true);
-    setSaveError("");
-    try {
-      await saveProgress(id, !completed);
-    } catch (e) {
-      setSaveError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const reading = !!document && !!metadata && !adminPreview && !!session;
+  const activity = useLearningTime(reading ? id : undefined);
+  useEffect(() => {
+    if (reading) saveProgress(id).catch(e => setSaveError(e.message));
+  }, [reading, id, saveProgress]);
   return (
-    <Shell>
+    <Shell onActivity={activity}>
       <Pressable
         accessibilityRole="link"
-        onPress={() => router.push("/")}
+        onPress={() => router.push(discipline ? `/discipline/${discipline.id}` : "/")}
         style={{ alignSelf: "flex-start", marginBottom: 25 }}
       >
         <Label style={{ fontSize: 13, color: colors.muted }}>
-          ← {tr("Back to the library", "Retour à la bibliothèque")}
+          ← {discipline?.name ?? tr("Back to the library", "Retour à la bibliothèque")}
         </Label>
       </Pressable>
       {catalogError ? (
@@ -146,10 +133,10 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
       ) : (
         <View style={{ maxWidth: 780, alignSelf: "center", width: "100%" }}>
           <Label style={styles.eyebrow}>
-            {discipline?.name.toLocaleUpperCase(language)}
+            {topic?.essential ? "★ " : ""}{discipline?.name.toLocaleUpperCase(language)}
             {adminPreview && ` · ${tr("EDITORIAL PREVIEW", "APERÇU ÉDITORIAL")}`}
           </Label>
-          {session?.user.isAdmin && <EditorialCompleteBadge lessonId={id} />}
+          {adminView && <EditorialCompleteBadge lessonId={id} />}
           {document.language !== language && <Label style={{ color: colors.muted, marginTop: 6 }}>
             {tr("Available in English while translation is pending.", "Disponible en anglais en attendant la traduction.")}
           </Label>}
@@ -290,18 +277,11 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             </Label>
             <Label style={{ color: colors.muted }}>
               {tr(
-                "Reflect on what you learned, then put it into practice.",
-                "Faites le point sur votre lecture, puis passez à la pratique.",
+                "Answer every question correctly to complete this lesson.",
+                "Répondez correctement à toutes les questions pour terminer cette leçon.",
               )}
             </Label>
             <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
-              <Button secondary disabled={busy} onPress={save}>
-                {busy
-                  ? tr("Saving…", "Enregistrement…")
-                  : completed
-                    ? tr("✓ Completed · Undo", "✓ Terminée · Annuler")
-                    : tr("Mark as complete", "Marquer comme terminée")}
-              </Button>
               {quizzes.map((q) => (
                 <Button key={q.id} onPress={() => router.push({ pathname: "/quiz/[id]", params: { id: q.id, contentLanguage: q.language } })}>
                   {tr("Take the quiz", "Faire le quiz")} →
@@ -311,8 +291,8 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             {!quizzes.length && (
               <Label style={{ fontSize: 12, color: colors.muted }}>
                 {tr(
-                  "Quiz unavailable while offline.",
-                  "Quiz indisponible hors ligne.",
+                  "Quiz currently unavailable.",
+                  "Quiz actuellement indisponible.",
                 )}
               </Label>
             )}

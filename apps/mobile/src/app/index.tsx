@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Pressable, TextInput, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { useApp } from "../lib/state";
+import { LearningStats, ProgressBubble } from "../components/LearningStats";
+import { bookmark, statistics } from "../lib/learning";
 import { Shell } from "../components/Shell";
 import { EditorialCompleteBadge } from "../components/EditorialComment";
 import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic-numbering";
@@ -14,11 +16,11 @@ import {
   styles,
 } from "../components/ui";
 export default function Explore() {
-  const { tr, catalog, error, retry, language, session, editorialCompleteIds } = useApp();
+  const { tr, catalog, error, retry, language, session, progress, progressReady, adminView, editorialCompleteIds } = useApp();
   const { width } = useWindowDimensions(),
     compact = width < 700;
   const [query, setQuery] = useState("");
-  if (!catalog)
+  if (!catalog || !progressReady)
     return (
       <Shell>
         {error ? <ErrorBox message={error} retry={retry} /> : <Loading />}
@@ -29,7 +31,7 @@ export default function Explore() {
     return d.topics.flatMap((t) =>
       t.lessons.map((l) => ({
         ...l,
-        title: displayLessonTitle(l.title, t.id, numbers),
+        title: (t.essential ? "★ " : "") + displayLessonTitle(l.title, t.id, numbers),
         discipline: d.name,
         disciplineId: d.id,
         topic: displayTopicName(t, numbers),
@@ -255,6 +257,8 @@ export default function Explore() {
         placeholderTextColor={colors.muted} style={[styles.input, { marginBottom: 20, fontSize: 14 }]} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
         {visibleDisciplines.map((d) => {
+          const { all } = statistics(d.topics, progress);
+          const { resume } = bookmark(d.topics, progress);
           const count = d.topics.reduce((n, t) => n + t.lessons.length, 0);
           const finalized = editorialCompleteIds ? d.topics.flatMap(t => t.lessons).filter(l => editorialCompleteIds.has(l.id)).length : null;
           return (
@@ -262,7 +266,7 @@ export default function Explore() {
               key={d.id}
               accessibilityRole="link"
               accessibilityLabel={`Open ${d.name}`}
-              onPress={() => router.push({ pathname: "/discipline/[id]", params: { id: d.id, ...(query ? { q: matches(d.name) ? "" : query } : {}) } })}
+              onPress={() => resume && !query && !adminView ? router.push(`/lesson/${resume}`) : router.push({ pathname: "/discipline/[id]", params: { id: d.id, ...(query ? { q: matches(d.name) ? "" : query } : {}) } })}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
                 {
                   width: compact ? "100%" : width < 1300 ? "48.5%" : "32%",
@@ -299,7 +303,7 @@ export default function Explore() {
                     {d.symbol}
                   </Label>
                 </View>
-                <Label style={{ color: "#8D958A" }}>↗</Label>
+                <ProgressBubble stats={all} color={d.color} />
               </View>
               <Label display style={{ fontSize: 21, marginTop: 16 }}>
                 {d.name}
@@ -315,17 +319,8 @@ export default function Explore() {
               >
                 {d.description}
               </Label>
-              <Label
-                style={{
-                  fontSize: 10,
-                  color: colors.muted,
-                  marginTop: 15,
-                  letterSpacing: 0.5,
-                }}
-              >
-                {d.topics.length} {tr("TOPICS", "THÈMES")}
-                {count > 0 && ` · ${count} ${count === 1 ? tr("LESSON", "LEÇON") : tr("LESSONS", "LEÇONS")}`}
-              </Label>
+              <LearningStats stats={all} />
+              {resume && !adminView && !query && <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>{tr("Resume lesson", "Reprendre la leçon")} →</Label>}
               {finalized !== null && count > 0 && <Label style={{ fontSize: 12, color: colors.green, fontFamily: "Medium" }}>
                 {finalized}/{count} {tr("editorially finalized", "révisions finalisées")}
               </Label>}

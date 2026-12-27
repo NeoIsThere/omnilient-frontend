@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import type { Attempt } from "@omnilient/contracts";
 import { useApp } from "../lib/state";
 import { displayLessonTitle, numberTopics } from "../lib/topic-numbering";
+import { LearningStats, ProgressBubble } from "../components/LearningStats";
+import { bookmark, statistics } from "../lib/learning";
 import { Shell } from "../components/Shell";
 import { EditorialCompleteBadge } from "../components/EditorialComment";
 import {
@@ -19,7 +21,7 @@ export default function ProgressRoute() {
   return <Progress key={`${session?.user.id}:${language}`} />;
 }
 function Progress() {
-  const { tr, session, progress, request, catalog, language } = useApp();
+  const { tr, session, progress, request, catalog, language, adminView, progressReady } = useApp();
   const [attempts, setAttempts] = useState<Attempt[] | null>(null),
     [error, setError] = useState(""),
     [reload, setReload] = useState(0);
@@ -65,15 +67,14 @@ function Progress() {
         </View>
       </Shell>
     );
-  const completed = progress.filter((p) => p.completed),
-    average = attempts?.length
-      ? Math.round(attempts.reduce((n, a) => n + a.score, 0) / attempts.length)
-      : 0;
+  if (!progressReady) return <Shell><Loading /></Shell>;
+  const completed = progress.filter(p => p.completed);
+  const global = statistics(catalog?.disciplines.flatMap(d => d.topics) ?? [], progress).all;
   const lessons = catalog?.disciplines.flatMap((d) => {
     const numbers = numberTopics(d.topics);
     return d.topics.flatMap((t) => t.lessons.map((l) => ({
       ...l,
-      title: displayLessonTitle(l.title, t.id, numbers),
+      title: (t.essential ? "★ " : "") + displayLessonTitle(l.title, t.id, numbers),
     })));
   }) || [];
   return (
@@ -94,22 +95,24 @@ function Progress() {
           "Une leçon à la fois. Votre progression vous suit dans toutes les langues.",
         )}
       </Label>
-      <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-        {[
-          [completed.length, tr("Lessons completed", "Leçons terminées")],
-          [attempts?.length || 0, tr("Quiz attempts", "Quiz réalisés")],
-          [`${average}%`, tr("Average quiz score", "Score moyen")],
-        ].map(([value, label]) => (
-          <View key={label} style={[styles.card, { flex: 1, minWidth: 180 }]}>
-            <Label display style={{ fontSize: 38, lineHeight: 49 }}>
-              {value}
-            </Label>
-            <Label style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>
-              {label}
-            </Label>
-          </View>
-        ))}
-      </View>
+      {catalog && <>
+        <View style={styles.card}><LearningStats stats={global} detail /></View>
+        <Label display style={{ fontSize: 24, marginVertical: 18 }}>{tr("Knowledge map", "Carte des connaissances")}</Label>
+        <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
+          {catalog.disciplines.map(d => {
+            const { all } = statistics(d.topics, progress);
+            const { resume } = bookmark(d.topics, progress);
+            return <Pressable key={d.id} accessibilityRole="link"
+            style={[styles.card, { flexGrow: 1, flexBasis: 290 }]} onPress={() => router.push(resume && !adminView ? `/lesson/${resume}` : `/discipline/${d.id}`)}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <ProgressBubble stats={all} color={d.color} />
+              <Label display style={{ fontSize: 19, flex: 1 }}>{d.name} →</Label>
+            </View>
+            <LearningStats stats={all} detail />
+          </Pressable>;
+          })}
+        </View>
+      </>}
       <Label
         display
         accessibilityRole="header"
@@ -144,8 +147,8 @@ function Progress() {
         <View style={styles.card}>
           <Label style={{ color: colors.muted }}>
             {tr(
-              "Your first discovery is waiting. Open a lesson and mark it complete when you finish.",
-              "Votre première découverte vous attend. Ouvrez une leçon puis marquez-la comme terminée.",
+              "Your first discovery is waiting. Answer every quiz question correctly to complete a lesson.",
+              "Votre première découverte vous attend. Répondez correctement à toutes les questions du quiz pour terminer une leçon.",
             )}
           </Label>
           <Button

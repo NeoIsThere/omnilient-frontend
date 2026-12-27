@@ -19,16 +19,16 @@ import { EditorialBody, EditorialTag } from "./EditorialComment";
 const pageSize = 20;
 
 export function LessonComments({ lessonId, privatePreview = false }: { lessonId: string; privatePreview?: boolean }) {
-  const { session } = useApp();
+  const { session, adminView } = useApp();
   // Remount all discussion state on account, permission or lesson changes.
-  return <LessonDiscussion key={JSON.stringify([lessonId, privatePreview, session?.token, session?.user.isAdmin])} lessonId={lessonId} privatePreview={privatePreview} />;
+  return <LessonDiscussion key={JSON.stringify([lessonId, privatePreview, session?.token, adminView])} lessonId={lessonId} privatePreview={privatePreview} />;
 }
 
 function LessonDiscussion({ lessonId, privatePreview }: { lessonId: string; privatePreview: boolean }) {
-  const { language, tr, session, request, refreshEditorialStatus } = useApp();
+  const { adminView: admin, language, tr, session, request, refreshEditorialStatus } = useApp();
   const path = `/lessons/${lessonId}/comments`;
   const adminPath = `/admin/lessons/${lessonId}/comments`;
-  const admin = session?.user.isAdmin === true;
+
   const [page, setPage] = useState<LessonCommentPage | null>(null);
   const [draft, setDraft] = useState("");
   const [tag, setTag] = useState<CommentTag | null>(privatePreview ? "accessibility_checking" : null);

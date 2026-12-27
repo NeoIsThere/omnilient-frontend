@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useRef,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { EditorialCompletionSchema, type Catalog, type Language, type Progress } from "@omnilient/contracts";
@@ -31,7 +32,13 @@ function storedSession(value: string | null): Session | null {
 function useStateValue() {
   const [notice, setNotice] = useState("");
   const [language, setLanguageState] = useState<Language>("en");
+  const [session, setSession] = useState<Session | null>(null);
+  const sessionToken = session?.token;
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const adminView = !!session?.user.isAdmin && adminToken === sessionToken;
+  const catalogToken = adminView ? sessionToken : undefined;
   const [catalogState, setCatalogState] = useState<{
+    token?: string;
     language: Language;
     reload: number;
     data: Catalog | null;
@@ -40,29 +47,26 @@ function useStateValue() {
   } | null>(null);
   const [reload, setReload] = useState(0);
   const catalogCurrent =
-    catalogState?.language === language && catalogState.reload === reload;
+    catalogState?.language === language && catalogState.reload === reload && catalogState.token === catalogToken;
   const catalog = catalogCurrent ? catalogState.data : null,
     error = catalogCurrent ? catalogState.error : "",
     offline = catalogCurrent ? catalogState.offline : false;
-  const [session, setSession] = useState<Session | null>(null),
-    [sessionReady, setSessionReady] = useState(false),
+  const [sessionReady, setSessionReady] = useState(false),
     [progressState, setProgressState] = useState<{
       userId: string;
       items: Progress[];
     }>({ userId: "", items: [] });
   const progress =
     session?.user.id === progressState.userId ? progressState.items : [];
-  const sessionToken = session?.token;
-  const isAdmin = session?.user.isAdmin === true;
   const [editorialState, setEditorialState] = useState<{ token: string; ids: Set<string> } | null>(null);
   const [editorialReload, setEditorialReload] = useState(0);
-  const editorialCompleteIds = isAdmin && editorialState?.token === sessionToken ? editorialState?.ids ?? null : null;
+  const editorialCompleteIds = adminView && editorialState?.token === sessionToken ? editorialState?.ids ?? null : null;
   const refreshEditorialStatus = () => {
     setEditorialState(null);
     setEditorialReload(v => v + 1);
   };
   useEffect(() => {
-    if (!isAdmin || !sessionToken) return;
+    if (!adminView || !sessionToken) return;
     let active = true;
     let loading = false;
     const refresh = async () => {
@@ -78,7 +82,7 @@ function useStateValue() {
     void refresh();
     const timer = setInterval(refresh, 60_000);
     return () => { active = false; clearInterval(timer); };
-  }, [sessionToken, isAdmin, editorialReload]);
+  }, [sessionToken, adminView, editorialReload]);
   const tr = useCallback(
     (en: string, fr: string) => (language === "en" ? en : fr),
     [language],
@@ -158,12 +162,12 @@ function useStateValue() {
   };
   useEffect(() => {
     let active = true;
-    api<Catalog>(`/catalog?language=${language}`)
+    api<Catalog>(`${catalogToken ? "/admin/learning-catalog" : "/catalog"}?language=${language}`, { token: catalogToken })
       .then((data) => {
         if (!active) return;
-        setCatalogState({ language, reload, data, error: "", offline: false });
-        AsyncStorage.setItem(
-          `omnilient:v2:catalog:${language}`,
+        setCatalogState({ token: catalogToken, language, reload, data, error: "", offline: false });
+        if (!catalogToken) AsyncStorage.setItem(
+          `omnilient:v3:catalog:${language}`,
           JSON.stringify(data),
         ).catch(() => {});
         const first = data.disciplines.flatMap((d) =>
@@ -181,8 +185,8 @@ function useStateValue() {
       .catch(async (e) => {
         if (!active) return;
         try {
-          const cached = await AsyncStorage.getItem(
-            `omnilient:v2:catalog:${language}`,
+          const cached = !catalogToken && await AsyncStorage.getItem(
+            `omnilient:v3:catalog:${language}`,
           );
           if (cached && active) {
             const value = JSON.parse(cached);
@@ -205,7 +209,7 @@ function useStateValue() {
           setCatalogState({
             language,
             reload,
-            data: null,
+            token: catalogToken, data: null,
             error: e.message,
             offline: false,
           });
@@ -213,7 +217,7 @@ function useStateValue() {
     return () => {
       active = false;
     };
-  }, [language, reload]);
+  }, [language, reload, catalogToken]);
   const request = useCallback(
     async <T,>(
       path: string,
@@ -237,38 +241,55 @@ function useStateValue() {
     },
     [session, tr],
   );
+  const currentToken = useRef(sessionToken);
+  const [progressError, setProgressError] = useState(false);
+  const progressReady = !session || progressError || progressState.userId === session.user.id;
+  const refreshProgress = useCallback(async () => {
+    if (!session) return;
+    const items = await request<Progress[]>("/me/progress");
+    if (currentToken.current !== session.token) return;
+    setProgressError(false);
+    setProgressState(old => {
+      const byId = new Map(items.map(p => [p.lessonId, p]));
+      // A visit or time sample may have landed while this snapshot was in flight.
+      if (old.userId === session.user.id) for (const p of old.items) {
+        if (p.updatedAt > (byId.get(p.lessonId)?.updatedAt ?? "")) byId.set(p.lessonId, p);
+      }
+      return { userId: session.user.id, items: [...byId.values()] };
+    });
+  }, [session, request]);
+  useEffect(() => {
+    currentToken.current = sessionToken;
+  }, [sessionToken]);
   useEffect(() => {
     let active = true;
-    if (session)
-      api<Progress[]>("/me/progress", { token: session.token })
-        .then((v) => {
-          if (active) setProgressState({ userId: session.user.id, items: v });
-        })
-        .catch((e) => {
-          if (active && e instanceof ApiError && e.status === 401)
-            setSession((old) => (old?.token === session.token ? null : old));
-        });
-    return () => {
-      active = false;
-    };
-  }, [session, request]);
-  const saveProgress = async (lessonId: string, completed: boolean) => {
+    Promise.resolve().then(refreshProgress).catch(() => { if (active) setProgressError(true); });
+    return () => { active = false; };
+  }, [refreshProgress]);
+  const saveProgress = useCallback(async (lessonId: string, seconds?: number) => {
+    if (!session) return;
     const value = await request<Progress>(`/me/progress/${lessonId}`, {
-      method: "PUT",
-      body: { completed },
+      method: "PUT", body: seconds ? { seconds } : {},
     });
-    if (session)
-      setProgressState((old) => ({
-        userId: session.user.id,
-        items: [
-          ...(old.userId === session.user.id ? old.items : []).filter(
-            (p) => p.lessonId !== lessonId,
-          ),
-          value,
-        ],
-      }));
+    if (session.token !== currentToken.current) return;
+    setProgressState(old => {
+      const items = old.userId === session.user.id ? old.items : [];
+      if (items.some(p => p.lessonId === lessonId && p.updatedAt > value.updatedAt)) return old;
+      return { userId: session.user.id, items: [...items.filter(p => p.lessonId !== lessonId), value] };
+    });
+  }, [request, session]);
+  const setEssential = async (id: string, essential: boolean) => {
+    if (!adminView) return;
+    await request(`/admin/topics/${id}/essential`, { method: "PUT", body: { essential } });
+    setCatalogState(old => !old?.data || old.token !== sessionToken ? old : {
+      ...old, data: { ...old.data, disciplines: old.data.disciplines.map(d => ({
+        ...d, topics: d.topics.map(t => t.id === id ? { ...t, essential } : t),
+      })) },
+    });
   };
   return {
+    adminView, toggleAdmin: () => setAdminToken(adminView ? null : sessionToken ?? null),
+    setEssential, refreshProgress, progressError, progressReady,
     notice,
     setNotice,
     language,
@@ -280,7 +301,12 @@ function useStateValue() {
     retry: () => setReload((v) => v + 1),
     session,
     sessionReady,
-    setSession,
+    setSession: (next: Session | null) => {
+      setAdminToken(null);
+      setProgressError(false);
+      setProgressState({ userId: "", items: [] });
+      setSession(next);
+    },
     progress,
     editorialCompleteIds,
     refreshEditorialStatus,

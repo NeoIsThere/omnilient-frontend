@@ -24,7 +24,7 @@ function RequestRow({ comment }: { comment: LessonComment }) {
 }
 
 function ReviewList() {
-  const { language, request, tr } = useApp();
+  const { language, request, tr, catalog } = useApp();
   const [items, setItems] = useState<ReviewLesson[] | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -97,7 +97,7 @@ function ReviewList() {
             {lesson.ready ? tr("Ready for publication", "Prête à être publiée") : lesson.completed ? tr("Review complete", "Révision terminée") : `${lesson.checks}/3 ${tr("checks", "contrôles")}`}
           </Label>
           <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id, review: "1" } }} style={{ color: colors.green, textDecorationLine: "underline", fontFamily: "Display", fontSize: 23, lineHeight: 31 }}>
-            {titleOf(lesson)} ↗
+            {catalog?.disciplines.find(d => d.id === lesson.discipline.id)?.topics.some(t => t.essential && t.lessons.some(l => l.id === lesson.id)) ? "★ " : ""}{titleOf(lesson)} ↗
           </Link>
         </View>
         {lesson.failedPublication && <View style={{ gap: 8 }}>
@@ -111,6 +111,6 @@ function ReviewList() {
 }
 
 export default function Reviews() {
-  const { session, tr } = useApp();
-  return <Shell>{session?.user.isAdmin ? <ReviewList key={session.token} /> : <Label>{tr("Admin access required.", "Accès réservé aux administrateurs.")}</Label>}</Shell>;
+  const { session, adminView, tr } = useApp();
+  return <Shell>{adminView && session ? <ReviewList key={session.token} /> : <Label>{tr("Admin access required.", "Accès réservé aux administrateurs.")}</Label>}</Shell>;
 }

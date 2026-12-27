@@ -401,9 +401,11 @@ export interface LessonMetadata {
   isFactChecked?: boolean;
 }
 export interface Topic {
+  essential?: boolean;
+  implemented?: boolean;
   id: string;
   description: string | null;
-  isEducationalValueVverified: boolean;
+  isEducationalValueVverified?: boolean;
   disciplineId: string;
   parentId: string | null;
   isLesson: boolean;
@@ -435,6 +437,11 @@ export interface QuizMetadata {
   title: string;
 }
 export interface Progress {
+  openedAt: string | null;
+  completedAt: string | null;
+  seconds: number;
+  correct: number;
+  answered: number;
   lessonId: string;
   completed: boolean;
   updatedAt: string;

@@ -3,11 +3,11 @@ import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router, usePathname } from "expo-router";
 import { useApp } from "../lib/state";
 import { colors, Label } from "./ui";
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, scrollRef, onActivity }: { children: React.ReactNode; scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>; onActivity?: () => void }) {
   const { width } = useWindowDimensions(),
     wide = width >= 1000;
   const path = usePathname(),
-    { tr, language, setLanguage, session, setSession, offline, notice, setNotice } = useApp();
+    { adminView, toggleAdmin, tr, language, setLanguage, session, setSession, offline, notice, setNotice } = useApp();
   const navigation = [
     { path: "/" as const, label: tr("Explore", "Explorer"), icon: "▦" },
     {
@@ -166,7 +166,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Pressable>
           )}
           <View style={{ flexDirection: "row", alignItems: "center", gap: wide ? 18 : 10, flexShrink: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            {session?.user.isAdmin && (
+            {session?.user.isAdmin && <Pressable accessibilityRole="switch" accessibilityState={{ checked: adminView }}
+              onPress={toggleAdmin} style={{ borderRadius: 9, padding: 8, backgroundColor: adminView ? colors.green : colors.lime }}>
+              <Label style={{ color: adminView ? "white" : colors.green, fontSize: 13 }}>{tr("Admin view", "Vue admin")} · {adminView ? tr("On", "Oui") : tr("Off", "Non")}</Label>
+            </Pressable>}
+            {adminView && (
               <Pressable accessibilityRole="link" onPress={() => router.push("/reviews")}
                 style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.lime }}>
                 <Label style={{ fontSize: 13, color: colors.green, fontFamily: "Medium" }}>
@@ -247,7 +251,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </View>
         )}
         <ScrollView
-          key={path}
+          key={path} ref={scrollRef}
+          onTouchStart={onActivity} onScroll={onActivity} scrollEventThrottle={500}
           contentContainerStyle={{
             padding: wide ? 44 : 20,
             paddingBottom: 60,

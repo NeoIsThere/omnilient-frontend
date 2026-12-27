@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Modal, Pressable, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import type {
   GradeResult,
@@ -8,6 +8,8 @@ import type {
 } from "@omnilient/contracts";
 import { markdownPlainText } from "@omnilient/contracts";
 import { MarkdownContent } from "../../components/MarkdownContent";
+import { orderedLessons } from "../../lib/learning";
+import { useLearningTime } from "../../lib/use-learning-time";
 import { useApp } from "../../lib/state";
 import { api, content } from "../../lib/client";
 import { Shell } from "../../components/Shell";
@@ -22,8 +24,8 @@ import {
 } from "../../components/ui";
 export default function QuizRoute() {
   const { id, contentLanguage } = useLocalSearchParams<{ id: string; contentLanguage?: string }>();
-  const { language } = useApp();
-  return <Quiz key={`${id}:${language}:${contentLanguage ?? ""}`} id={id} contentLanguage={contentLanguage === "en" || contentLanguage === "fr" ? contentLanguage : language} />;
+  const { language, session } = useApp();
+  return <Quiz key={`${session?.user.id}:${id}:${language}:${contentLanguage ?? ""}`} id={id} contentLanguage={contentLanguage === "en" || contentLanguage === "fr" ? contentLanguage : language} />;
 }
 function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr" }) {
   const {
@@ -31,7 +33,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
     language,
     catalog,
     session,
-    request,
+    request, refreshProgress, setNotice,
     error: catalogError,
     retry,
   } = useApp();
@@ -70,6 +72,17 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
       active = false;
     };
   }, [id, contentLanguage, catalog, attempt]);
+  const activity = useLearningTime(quiz ? metadata?.lessonId : undefined);
+  const [dialog, setDialog] = useState(false);
+  const discipline = catalog?.disciplines.find(d => d.topics.some(t => t.lessons.some(l => l.id === metadata?.lessonId)));
+  const sequence = discipline ? orderedLessons(discipline.topics) : [];
+  const current = sequence.findIndex(l => l.id === metadata?.lessonId);
+  const following = current < 0 ? [] : sequence.slice(current + 1);
+  const next = following[0], essential = following.find(l => l.essential);
+  const go = (lessonId: string) => {
+    setDialog(false);
+    router.replace(`/lesson/${lessonId}`);
+  };
   const answered =
     quiz?.questions.filter((q) => responses[q.id]?.trim()).length || 0;
   const submit = async () => {
@@ -84,8 +97,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
     setBusy(true);
     setSubmitError("");
     try {
-      setResult(
-        await request<GradeResult>("/me/attempts", {
+      const graded = await request<GradeResult & { passed: boolean }>("/me/attempts", {
           method: "POST",
           body: {
             quizId: quiz.quizId,
@@ -97,8 +109,10 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
               response: responses[q.id],
             })),
           },
-        }),
-      );
+        });
+      setResult(graded);
+      setDialog(graded.passed);
+      refreshProgress().catch(() => setNotice(tr("Could not refresh progress.", "Impossible de charger la progression.")));
     } catch (e) {
       setSubmitError((e as Error).message);
     } finally {
@@ -106,7 +120,19 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
     }
   };
   return (
-    <Shell>
+    <Shell onActivity={activity}>
+      <Modal visible={dialog} transparent animationType="fade" onRequestClose={() => setDialog(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(22,39,30,0.5)", alignItems: "center", justifyContent: "center", padding: 22 }}>
+          <View accessibilityViewIsModal style={[styles.card, { width: "100%", maxWidth: 450, gap: 16, backgroundColor: "white" }]}>
+            <Label style={styles.eyebrow}>✓ 100% · {tr("LESSON COMPLETE", "LEÇON TERMINÉE")}</Label>
+            <Label display style={{ fontSize: 24, lineHeight: 32 }}>{next ? tr("Where to next?", "Et maintenant ?") : tr("You reached the last available lesson.", "Vous avez atteint la dernière leçon disponible.")}</Label>
+            {next && <Button onPress={() => go(next.id)}>{tr("Next lesson", "Leçon suivante")} →</Button>}
+            {essential && <Button secondary onPress={() => go(essential.id)}>★ {tr("Next Essentials", "Prochaine essentielle")} →</Button>}
+            {!next && discipline && <Button onPress={() => { setDialog(false); router.replace(`/discipline/${discipline.id}`); }}>{discipline.name}</Button>}
+            <Pressable accessibilityRole="button" onPress={() => setDialog(false)}><Label style={{ textAlign: "center" }}>{tr("Review answers", "Revoir les réponses")}</Label></Pressable>
+          </View>
+        </View>
+      </Modal>
       <View style={{ maxWidth: 780, width: "100%", alignSelf: "center" }}>
         <Pressable
           accessibilityRole="link"
@@ -142,6 +168,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
               ]}
               style={{ marginTop: 15 }}
             />
+            {sequence[current]?.essential && <Label style={styles.eyebrow}>★ {tr("ESSENTIAL", "ESSENTIELLE")}</Label>}
             <DeleteControl kind="quizzes" id={id} name={quiz.title} onDeleted={() => router.replace(metadata ? `/lesson/${metadata.lessonId}` : "/")} />
             <Label
               style={[styles.subtitle, { marginTop: 12, marginBottom: 27 }]}

@@ -4,11 +4,11 @@ import { useApp } from "../lib/state";
 import { Label } from "./ui";
 
 export function DeleteControl({ kind, id, name, onDeleted }: { kind: "subjects" | "topics" | "lessons" | "quizzes"; id: string; name: string; onDeleted?: () => void }) {
-  const { session, request, retry, tr, setNotice } = useApp();
+  const { adminView, request, retry, tr, setNotice } = useApp();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!session?.user.isAdmin) return null;
+  if (!adminView) return null;
   const remove = async () => {
     setBusy(true); setError("");
     try {
