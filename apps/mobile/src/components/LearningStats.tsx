@@ -5,11 +5,15 @@ import { colors, Label } from "./ui";
 
 export function ProgressBubble({ stats, color }: { stats: Stats; color: string }) {
   const { progressError } = useApp();
+  return <PercentageBubble done={stats.done} total={stats.total} color={color} unavailable={progressError} />;
+}
+
+export function PercentageBubble({ done, total, color, unavailable = false }: { done: number; total: number; color: string; unavailable?: boolean }) {
   return <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3,
-    borderColor: stats.done ? colors.green : colors.line, backgroundColor: color,
+    borderColor: done ? colors.green : colors.line, backgroundColor: color,
     alignItems: "center", justifyContent: "center" }}>
     <Label style={{ fontSize: 13, fontFamily: "Medium" }}>
-      {progressError ? "—" : percent(stats.done, stats.total) + "%"}
+      {unavailable ? "—" : percent(done, total) + "%"}
     </Label>
   </View>;
 }
@@ -28,10 +32,10 @@ export function Meter({ label, done, total }: { label: string; done: number; tot
 }
 
 export function LearningStats({ stats: s, detail = false }: { stats: Stats; detail?: boolean }) {
-  const { tr, adminView, progressError, progressReady } = useApp();
+  const { tr, progressError, progressReady } = useApp();
   return <View style={{ gap: 12, marginVertical: 14 }}>
     <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>
-      {adminView ? `${s.implemented} / ${s.total} ${tr("lessons implemented", "leçons créées")}` : `${s.total} ${tr("lessons", "leçons")}`}
+      {s.total} {tr("lessons", "leçons")}
     </Label>
     {progressError ? <Label>{tr("Progress unavailable", "Progression indisponible")}</Label> : <>
       <Meter label={tr("Completed", "Terminées")} done={s.done} total={s.total} />

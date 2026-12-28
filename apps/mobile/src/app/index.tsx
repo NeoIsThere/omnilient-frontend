@@ -5,7 +5,7 @@ import { useApp } from "../lib/state";
 import { LearningStats, ProgressBubble } from "../components/LearningStats";
 import { bookmark, statistics } from "../lib/learning";
 import { Shell } from "../components/Shell";
-import { EditorialCompleteBadge, EditorialCompletionStats } from "../components/EditorialComment";
+import { EditorialCompleteBadge, EditorialCompletionStats, EditorialFinalizationBubble } from "../components/EditorialComment";
 import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic-numbering";
 import {
   Button,
@@ -20,7 +20,7 @@ export default function Explore() {
   const { width } = useWindowDimensions(),
     compact = width < 700;
   const [query, setQuery] = useState("");
-  if (!catalog || !progressReady)
+  if (!catalog || (!adminView && !progressReady))
     return (
       <Shell>
         {error ? <ErrorBox message={error} retry={retry} /> : <Loading />}
@@ -301,7 +301,7 @@ export default function Explore() {
                     {d.symbol}
                   </Label>
                 </View>
-                <ProgressBubble stats={all} color={d.color} />
+                {adminView ? <EditorialFinalizationBubble topics={d.topics} color={d.color} /> : <ProgressBubble stats={all} color={d.color} />}
               </View>
               <Label display style={{ fontSize: 21, marginTop: 16 }}>
                 {d.name}
@@ -317,9 +317,8 @@ export default function Explore() {
               >
                 {d.description}
               </Label>
-              <LearningStats stats={all} />
+              {adminView ? <EditorialCompletionStats topics={d.topics} /> : <LearningStats stats={all} />}
               {resume && !adminView && !query && <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>{tr("Resume lesson", "Reprendre la leçon")} →</Label>}
-              <EditorialCompletionStats topics={d.topics} />
             </Pressable>
           );
         })}

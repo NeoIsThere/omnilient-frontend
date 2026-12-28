@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Topic, Progress } from "@omnilient/contracts";
-import { statistics, orderedLessons, bookmark, percent, duration } from "../src/lib/learning";
+import { statistics, finalizationStatistics, orderedLessons, bookmark, percent, duration } from "../src/lib/learning";
 
 const topics = [
   { id: "c", parentId: "root", order: 2, isLesson: true, essential: true, lessons: [{ id: "two" }] },
@@ -59,4 +59,15 @@ test("next follows curriculum order and skips unreadable lessons", () => {
   const sequence = orderedLessons(topics);
   assert.deepEqual(sequence.map(l => l.id), ["one", "two"]);
   assert.equal(sequence.find(l => l.essential)?.id, "two");
+});
+
+
+test("editorial finalization uses topic IDs and includes planned lessons in all denominators", () => {
+  const { all, byTopic } = finalizationStatistics(topics, new Set(["c", "outside"]));
+  assert.deepEqual(all, { total: 4, done: 1, essential: 2, starsDone: 1 });
+  assert.deepEqual(byTopic.get("root"), all);
+  assert.deepEqual(byTopic.get("a"), { total: 1, done: 0, essential: 0, starsDone: 0 });
+  assert.deepEqual(byTopic.get("b"), { total: 1, done: 0, essential: 1, starsDone: 0 });
+  assert.deepEqual(statistics(topics, records).all.done, 1);
+  assert.equal(finalizationStatistics(topics, new Set()).all.done, 0);
 });

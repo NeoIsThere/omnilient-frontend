@@ -37,6 +37,32 @@ function empty() {
 }
 export type Stats = ReturnType<typeof empty>;
 
+export function finalizationStatistics(topics: Topic[], finalizedTopicIds: ReadonlySet<string>) {
+  const emptyCounts = () => ({ total: 0, done: 0, essential: 0, starsDone: 0 });
+  const all = emptyCounts();
+  const byTopic = new Map(topics.map(topic => [topic.id, emptyCounts()]));
+  const parents = new Map(topics.map(topic => [topic.id, topic.parentId]));
+  for (const topic of topics) {
+    if (!topic.isLesson) continue;
+    const finalized = finalizedTopicIds.has(topic.id);
+    const targets = new Set([all]);
+    let id: string | null | undefined = topic.id;
+    while (id && byTopic.has(id) && !targets.has(byTopic.get(id)!)) {
+      targets.add(byTopic.get(id)!);
+      id = parents.get(id);
+    }
+    for (const counts of targets) {
+      counts.total++;
+      if (finalized) counts.done++;
+      if (topic.essential) {
+        counts.essential++;
+        if (finalized) counts.starsDone++;
+      }
+    }
+  }
+  return { all, byTopic };
+}
+
 function estimatedReadingSeconds(topic: Topic) {
   const minutes = topic.lessons.find(l => Number.isFinite(l.minutes) && l.minutes > 0)?.minutes;
   // Allow extra time for understanding worked examples; planned lessons have no duration yet.

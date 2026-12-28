@@ -1,6 +1,8 @@
 import { View } from "react-native";
 import type { Catalog, CommentTag } from "@omnilient/contracts";
 import { useApp } from "../lib/state";
+import { finalizationStatistics } from "../lib/learning";
+import { Meter, PercentageBubble } from "./LearningStats";
 import { colors, Label } from "./ui";
 
 const tagColors = {
@@ -40,27 +42,29 @@ export function EditorialBody({ body }: { body: string }) {
 }
 
 export function EditorialCompleteBadge({ lessonId }: { lessonId: string }) {
-  const { editorialCompleteIds, tr } = useApp();
-  if (!editorialCompleteIds?.has(lessonId)) return null;
+  const { adminView, editorialCompleteIds, tr } = useApp();
+  if (!adminView || !editorialCompleteIds?.has(lessonId)) return null;
   return <View style={{ backgroundColor: "#DCEBD9", borderColor: "#83AA87", borderWidth: 1, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4, alignSelf: "flex-start" }}>
     <Label style={{ color: "#255A35", fontFamily: "Medium", fontSize: 12, lineHeight: 18 }}>
-      {tr("✓ Fully complete", "✓ Finalisée")}
+      {tr("✓ Finalized", "✓ Finalisée")}
     </Label>
   </View>;
 }
 
 export function EditorialCompletionStats({ topics, detail = false }: { topics: Catalog["disciplines"][number]["topics"]; detail?: boolean }) {
-  const { editorialCompleteTopicIds, tr } = useApp();
-  if (!editorialCompleteTopicIds) return null;
-  const lessons = topics.filter(topic => topic.isLesson);
-  const essentials = lessons.filter(topic => topic.essential);
-  const completed = (items: typeof lessons) => items.filter(topic => editorialCompleteTopicIds.has(topic.id)).length;
-  return <View style={{ gap: 3, marginBottom: detail ? 14 : 0 }}>
-    <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: detail ? 14 : 12 }}>
-      {completed(lessons)}/{lessons.length} {tr("total lessons complete", "leçons finalisées (total)")}
-    </Label>
-    <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: detail ? 14 : 12 }}>
-      {completed(essentials)}/{essentials.length} {tr("Essentials complete", "essentielles finalisées")}
-    </Label>
+  const { adminView, editorialCompleteTopicIds, tr } = useApp();
+  if (!adminView) return null;
+  if (!editorialCompleteTopicIds) return <Label style={{ color: colors.muted, fontSize: 13, marginVertical: 14 }}>{tr("Finalization status unavailable", "État de finalisation indisponible")}</Label>;
+  const { all } = finalizationStatistics(topics, editorialCompleteTopicIds);
+  return <View style={{ gap: 12, marginVertical: 14, marginBottom: detail ? 18 : 14 }}>
+    <Meter label={tr("Lessons finalized", "Leçons finalisées")} done={all.done} total={all.total} />
+    <Meter label={tr("★ Essentials finalized", "★ Essentielles finalisées")} done={all.starsDone} total={all.essential} />
   </View>;
+}
+
+export function EditorialFinalizationBubble({ topics, color }: { topics: Catalog["disciplines"][number]["topics"]; color: string }) {
+  const { adminView, editorialCompleteTopicIds } = useApp();
+  if (!adminView) return null;
+  const counts = editorialCompleteTopicIds ? finalizationStatistics(topics, editorialCompleteTopicIds).all : null;
+  return <PercentageBubble done={counts?.done ?? 0} total={counts?.total ?? 0} color={color} unavailable={!counts} />;
 }

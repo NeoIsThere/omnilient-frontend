@@ -2,7 +2,7 @@ import { useMemo, useState, useRef } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { Link } from "expo-router";
 import type { Topic } from "@omnilient/contracts";
-import { statistics } from "../lib/learning";
+import { finalizationStatistics, statistics } from "../lib/learning";
 import { Meter } from "./LearningStats";
 import { useApp } from "../lib/state";
 import { content } from "../lib/client";
@@ -14,10 +14,12 @@ import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic
 export function TopicTree({ topics, query = "", onlyEssential, target, onTarget }: {
   topics: Topic[]; query?: string; onlyEssential: boolean; target?: string; onTarget: (y: number) => void;
 }) {
-  const { tr, language, catalog, progress, adminView, setEssential, setNotice, editorialCompleteIds } = useApp();
+  const { tr, language, catalog, progress, adminView, setEssential, setNotice, editorialCompleteIds, editorialCompleteTopicIds } = useApp();
   const compact = useWindowDimensions().width < 700;
   const numbers = useMemo(() => numberTopics(topics), [topics]);
-  const byTopic = useMemo(() => statistics(topics, progress).byTopic, [topics, progress]);
+  const byTopic = useMemo(() => adminView
+    ? editorialCompleteTopicIds && finalizationStatistics(topics, editorialCompleteTopicIds).byTopic
+    : statistics(topics, progress).byTopic, [topics, progress, adminView, editorialCompleteTopicIds]);
   const listY = useRef(0);
   const rowY = useRef<number | null>(null);
   const [busy, setBusy] = useState("");
@@ -83,13 +85,15 @@ export function TopicTree({ topics, query = "", onlyEssential, target, onTarget 
       </Label>}
       {shown.map(({ topic, ancestors }) => {
         const branch = branches.has(topic.id), open = onlyEssential || !!term || expanded.has(topic.id);
-        const stats = byTopic.get(topic.id)!;
+        const stats = byTopic?.get(topic.id);
         const highlighted = topic.lessons.some(l => l.id === target);
         const label = <>
           <Label style={{ color: colors.green, width: 16 }}>{branch ? open ? "−" : "+" : topic.isLesson ? "◇" : "○"}</Label>
           <View style={{ flex: 1, gap: 5 }}>
             <Label style={{ fontFamily: branch ? "Medium" : "Body", fontSize: compact ? 13 : 14, lineHeight: 22 }}>{topic.essential ? "★ " : ""}{displayTopicName(topic, numbers)}</Label>
-            {branch && stats.total > 0 && <Meter label={onlyEssential ? tr("Chapter essentials", "Essentielles du chapitre") : tr("Chapter progress", "Progression du chapitre")} done={onlyEssential ? stats.starsDone : stats.done} total={onlyEssential ? stats.essential : stats.total} />}
+            {branch && stats && (onlyEssential ? stats.essential : stats.total) > 0 && <Meter
+              label={adminView ? (onlyEssential ? tr("Chapter Essentials finalized", "Essentielles du chapitre finalisées") : tr("Chapter lessons finalized", "Leçons du chapitre finalisées")) : (onlyEssential ? tr("Chapter essentials", "Essentielles du chapitre") : tr("Chapter progress", "Progression du chapitre"))}
+              done={onlyEssential ? stats.starsDone : stats.done} total={onlyEssential ? stats.essential : stats.total} />}
             {adminView && !!topic.description?.trim() && <Label style={{ fontSize: compact ? 12 : 13, lineHeight: 20, color: colors.muted }}>
               {topic.description}
             </Label>}
@@ -119,18 +123,21 @@ export function TopicTree({ topics, query = "", onlyEssential, target, onTarget 
           {[...topic.lessons].sort((a, b) => a.order - b.order)
             .filter(l => !term || matchingBranches.has(topic.id) || ancestors.some(id => matchingBranches.has(id)) || `${l.title} ${l.summary}`.toLocaleLowerCase(language).includes(term))
             .map(lesson => {
-              const completed = progress.some(p => p.lessonId === lesson.id && p.completed);
-              const editorialComplete = editorialCompleteIds?.has(lesson.id);
+              const completed = !adminView && progress.some(p => p.lessonId === lesson.id && p.completed);
+              const editorialComplete = adminView && editorialCompleteIds?.has(lesson.id);
+              const status = adminView
+                ? editorialCompleteIds ? editorialComplete ? tr("Finalized", "Finalisée") : tr("Awaiting finalization", "En attente de finalisation") : tr("Finalization status unavailable", "État de finalisation indisponible")
+                : completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon");
               return <Link key={lesson.id} href={`/lesson/${lesson.id}`} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}${editorialComplete ? `, ${tr("Fully complete", "Finalisée")}` : ""}`}
+                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${status}`}
                   onHoverIn={() => { if (catalog) content("lessons", catalog.cdnBaseUrl, lesson.id, lesson.language, lesson.version).catch(() => {}); }}
                   style={{ marginLeft: adminView ? 24 : 0, marginBottom: 10, padding: 14, borderWidth: 1, borderColor: editorialComplete ? "#83AA87" : colors.line, borderRadius: 10, backgroundColor: "#F0F4E9", flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Label style={{ fontFamily: "Medium", fontSize: 14 }}>{topic.essential ? "★ " : ""}{displayLessonTitle(lesson.title, topic.id, numbers)}</Label>
                     <EditorialCompleteBadge lessonId={lesson.id} />
-                    <Label style={{ fontSize: 11, color: colors.muted }}>{lesson.minutes} min · {completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}{lesson.language !== language ? ` · ${tr("English", "Anglais")}` : ""}</Label>
+                    <Label style={{ fontSize: 11, color: colors.muted }}>{lesson.minutes} min{!editorialComplete && ` · ${status}`}{lesson.language !== language ? ` · ${tr("English", "Anglais")}` : ""}</Label>
                   </View>
-                  <Label>{completed ? "✓" : "→"}</Label>
+                  <Label>{editorialComplete || completed ? "✓" : "→"}</Label>
                 </Pressable>
               </Link>;
             })}

@@ -24,15 +24,15 @@ import {
 } from "../../components/ui";
 export default function QuizRoute() {
   const { id, contentLanguage } = useLocalSearchParams<{ id: string; contentLanguage?: string }>();
-  const { language, session } = useApp();
-  return <Quiz key={`${session?.user.id}:${id}:${language}:${contentLanguage ?? ""}`} id={id} contentLanguage={contentLanguage === "en" || contentLanguage === "fr" ? contentLanguage : language} />;
+  const { language, session, adminView } = useApp();
+  return <Quiz key={`${session?.user.id}:${id}:${language}:${contentLanguage ?? ""}:${adminView}`} id={id} contentLanguage={contentLanguage === "en" || contentLanguage === "fr" ? contentLanguage : language} />;
 }
 function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr" }) {
   const {
     tr,
     language,
     catalog,
-    session,
+    session, adminView,
     request, refreshProgress, setNotice,
     error: catalogError,
     retry,
@@ -72,7 +72,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
       active = false;
     };
   }, [id, contentLanguage, catalog, attempt]);
-  const activity = useLearningTime(quiz ? metadata?.lessonId : undefined);
+  const activity = useLearningTime(!adminView && quiz ? metadata?.lessonId : undefined);
   const [dialog, setDialog] = useState(false);
   const discipline = catalog?.disciplines.find(d => d.topics.some(t => t.lessons.some(l => l.id === metadata?.lessonId)));
   const sequence = discipline ? orderedLessons(discipline.topics) : [];
@@ -111,7 +111,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
           },
         });
       setResult(graded);
-      setDialog(graded.passed);
+      setDialog(graded.passed && !adminView);
       refreshProgress().catch(() => setNotice(tr("Could not refresh progress.", "Impossible de charger la progression.")));
     } catch (e) {
       setSubmitError((e as Error).message);
@@ -220,7 +220,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
                   }}
                 >
                   <Label style={{ fontSize: 12, color: colors.muted }}>
-                    {tr("Your progress", "Votre progression")}
+                    {adminView ? tr("Questions answered", "Questions répondues") : tr("Your progress", "Votre progression")}
                   </Label>
                   <Label style={{ fontSize: 12 }}>
                     {answered} / {quiz.questions.length}
@@ -448,7 +448,7 @@ function Quiz({ id, contentLanguage }: { id: string; contentLanguage: "en" | "fr
                     {tr("Try again", "Réessayer")}
                   </Button>
                   <Button secondary onPress={() => router.push("/progress")}>
-                    {tr("View my learning", "Mon apprentissage")} →
+                    {adminView ? tr("View finalization", "Voir la finalisation") : tr("View my learning", "Mon apprentissage")} →
                   </Button>
                 </View>
               )}

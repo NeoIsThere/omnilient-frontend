@@ -15,7 +15,7 @@ export default function DisciplineRoute() {
   return <Discipline key={id} id={id} initialQuery={q || ""} />;
 }
 function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) {
-  const { catalog, error, retry, tr, language, progress } = useApp();
+  const { catalog, error, retry, tr, language, progress, adminView } = useApp();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const treeY = useRef(0);
   const scrolled = useRef(false);
@@ -25,7 +25,7 @@ function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) 
   const discipline = catalog.disciplines.find(d => d.id === id);
   const lessons = discipline?.topics.flatMap(t => t.lessons) || [];
   const { resume, last } = bookmark(discipline?.topics ?? [], progress);
-  const target = !query && !onlyEssential && !resume ? last : undefined;
+  const target = !adminView && !query && !onlyEssential && !resume ? last : undefined;
   return <Shell scrollRef={scroll}>
     <Pressable accessibilityRole="link" onPress={() => router.push("/")} style={{ alignSelf: "flex-start", paddingVertical: 12, marginBottom: 18 }}>
       <Label style={{ color: colors.green, fontSize: 13 }}>← {tr("All disciplines", "Toutes les disciplines")}</Label>
@@ -35,8 +35,8 @@ function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) 
       <Label display accessibilityRole="header" style={[styles.title, { marginTop: 12 }]}>{discipline.name}</Label>
       <DeleteControl kind="subjects" id={id} name={discipline.name} onDeleted={() => router.replace("/")} />
       <Label style={[styles.subtitle, { marginTop: 10 }]}>{discipline.description}</Label>
-      <LearningStats stats={statistics(discipline.topics, progress).all} detail />
-      {resume && <Pressable accessibilityRole="link" style={{ paddingVertical: 12 }} onPress={() => router.push(`/lesson/${resume}`)}>
+      {adminView ? <EditorialCompletionStats topics={discipline.topics} detail /> : <LearningStats stats={statistics(discipline.topics, progress).all} detail />}
+      {!adminView && resume && <Pressable accessibilityRole="link" style={{ paddingVertical: 12 }} onPress={() => router.push(`/lesson/${resume}`)}>
         <Label style={{ color: colors.green, fontFamily: "Medium" }}>{tr("Resume", "Reprendre")} · {lessons.find(l => l.id === resume)?.title} →</Label>
       </Pressable>}
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: onlyEssential }} onPress={() => setOnlyEssential(v => !v)}
@@ -45,7 +45,6 @@ function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) 
           ★ {tr("Essentials only", "Essentielles uniquement")} · {onlyEssential ? tr("On", "Oui") : tr("Off", "Non")}
         </Label>
       </Pressable>
-      <EditorialCompletionStats topics={discipline.topics} detail />
       {!lessons.length && <Label style={{ fontSize: 13, color: colors.muted, lineHeight: 22, marginBottom: 16 }}>
         {tr("Browse the outline below. Lessons will become readable here as they are published.", "Parcourez le programme ci-dessous. Les leçons seront accessibles ici au fil de leur publication.")}
       </Label>}

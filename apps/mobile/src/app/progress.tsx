@@ -7,7 +7,7 @@ import { displayLessonTitle, numberTopics } from "../lib/topic-numbering";
 import { LearningStats, ProgressBubble } from "../components/LearningStats";
 import { bookmark, statistics } from "../lib/learning";
 import { Shell } from "../components/Shell";
-import { EditorialCompleteBadge } from "../components/EditorialComment";
+import { EditorialCompletionStats, EditorialFinalizationBubble } from "../components/EditorialComment";
 import {
   Button,
   colors,
@@ -17,11 +17,54 @@ import {
   styles,
 } from "../components/ui";
 export default function ProgressRoute() {
-  const { session, language } = useApp();
-  return <Progress key={`${session?.user.id}:${language}`} />;
+  const { session, language, adminView } = useApp();
+  return adminView ? <FinalizationProgress /> : <Progress key={`${session?.user.id}:${language}`} />;
 }
+
+function FinalizationProgress() {
+  const { catalog, error, retry, tr, editorialCompleteIds } = useApp();
+  if (!catalog) return <Shell>{error ? <ErrorBox message={error} retry={retry} /> : <Loading />}</Shell>;
+  const finalized = catalog.disciplines.flatMap(d => {
+    const numbers = numberTopics(d.topics);
+    return d.topics.flatMap(t => t.lessons.filter(l => editorialCompleteIds?.has(l.id)).map(l => ({
+      ...l, title: (t.essential ? "★ " : "") + displayLessonTitle(l.title, t.id, numbers), discipline: d.name,
+    })));
+  });
+  return <Shell>
+    <Label display accessibilityRole="header" style={styles.title}>{tr("Lesson finalization", "Finalisation des leçons")}</Label>
+    <View style={[styles.card, { marginTop: 18 }]}>
+      <EditorialCompletionStats topics={catalog.disciplines.flatMap(d => d.topics)} detail />
+    </View>
+    <Label display style={{ fontSize: 24, marginVertical: 18 }}>{tr("Disciplines", "Disciplines")}</Label>
+    <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
+      {catalog.disciplines.map(d => <Pressable key={d.id} accessibilityRole="link"
+        style={[styles.card, { flexGrow: 1, flexBasis: 290 }]} onPress={() => router.push(`/discipline/${d.id}`)}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <EditorialFinalizationBubble topics={d.topics} color={d.color} />
+          <Label display style={{ fontSize: 19, flex: 1 }}>{d.name} →</Label>
+        </View>
+        <EditorialCompletionStats topics={d.topics} detail />
+      </Pressable>)}
+    </View>
+    {editorialCompleteIds && <>
+      <Label display accessibilityRole="header" style={{ fontSize: 26, marginTop: 35, marginBottom: 20 }}>{tr("Finalized lessons", "Leçons finalisées")}</Label>
+      {finalized.length ? <View style={{ gap: 10 }}>
+        {finalized.map(lesson => <Pressable key={lesson.id} accessibilityRole="link" onPress={() => router.push(`/lesson/${lesson.id}`)}
+          style={[styles.card, { flexDirection: "row", gap: 15, alignItems: "center" }]}>
+          <Label style={{ color: colors.green }}>✓</Label>
+          <View style={{ flex: 1, gap: 5 }}>
+            <Label display style={{ fontSize: 20 }}>{lesson.title}</Label>
+            <Label style={{ fontSize: 12, color: colors.muted }}>{lesson.discipline}</Label>
+          </View>
+          <Label>→</Label>
+        </Pressable>)}
+      </View> : <View style={styles.card}><Label style={{ color: colors.muted }}>{tr("No lessons have been finalized yet.", "Aucune leçon n’a encore été finalisée.")}</Label></View>}
+    </>}
+  </Shell>;
+}
+
 function Progress() {
-  const { tr, session, progress, request, catalog, language, adminView, progressReady } = useApp();
+  const { tr, session, progress, request, catalog, language, progressReady } = useApp();
   const [attempts, setAttempts] = useState<Attempt[] | null>(null),
     [error, setError] = useState(""),
     [reload, setReload] = useState(0);
@@ -103,7 +146,7 @@ function Progress() {
             const { all } = statistics(d.topics, progress);
             const { resume } = bookmark(d.topics, progress);
             return <Pressable key={d.id} accessibilityRole="link"
-            style={[styles.card, { flexGrow: 1, flexBasis: 290 }]} onPress={() => router.push(resume && !adminView ? `/lesson/${resume}` : `/discipline/${d.id}`)}>
+            style={[styles.card, { flexGrow: 1, flexBasis: 290 }]} onPress={() => router.push(resume ? `/lesson/${resume}` : `/discipline/${d.id}`)}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <ProgressBubble stats={all} color={d.color} />
               <Label display style={{ fontSize: 19, flex: 1 }}>{d.name} →</Label>
@@ -137,7 +180,6 @@ function Progress() {
                 <Label display style={{ fontSize: 20 }}>
                   {lessons.find((l) => l.id === p.lessonId)?.title || p.lessonId}
                 </Label>
-                <EditorialCompleteBadge lessonId={p.lessonId} />
               </View>
               <Label>→</Label>
             </Pressable>

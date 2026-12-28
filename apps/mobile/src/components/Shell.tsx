@@ -12,7 +12,7 @@ export function Shell({ children, scrollRef, onActivity }: { children: React.Rea
     { path: "/" as const, label: tr("Explore", "Explorer"), icon: "▦" },
     {
       path: "/progress" as const,
-      label: tr("My learning", "Mon apprentissage"),
+      label: adminView ? tr("Finalization", "Finalisation") : tr("My learning", "Mon apprentissage"),
       icon: "◷",
     },
     { path: "/formatting-guide" as const, label: tr("Writing guide", "Guide de rédaction"), icon: "∑" },

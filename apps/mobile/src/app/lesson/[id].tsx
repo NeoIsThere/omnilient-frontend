@@ -98,8 +98,8 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
       }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [catalog, adminPreview, id, language, attempt, request, tr]);
-  const completed = progress.some((p) => p.lessonId === id && p.completed);
-  const reading = !!document && !!metadata && !adminPreview && !!session;
+  const completed = !adminView && progress.some((p) => p.lessonId === id && p.completed);
+  const reading = !adminView && !!document && !!metadata && !adminPreview && !!session;
   const activity = useLearningTime(reading ? id : undefined);
   useEffect(() => {
     if (reading) saveProgress(id).catch(e => setSaveError(e.message));
@@ -270,13 +270,13 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             }}
           >
             <Label display style={{ fontSize: 26, lineHeight: 35 }}>
-              {tr(
+              {adminView ? tr("Lesson quizzes", "Quiz de la leçon") : tr(
                 "Make your new knowledge stick.",
                 "Ancrez vos nouvelles connaissances.",
               )}
             </Label>
             <Label style={{ color: colors.muted }}>
-              {tr(
+              {adminView ? tr("Review the published quiz questions.", "Consultez les questions des quiz publiés.") : tr(
                 "Answer every question correctly to complete this lesson.",
                 "Répondez correctement à toutes les questions pour terminer cette leçon.",
               )}
@@ -284,7 +284,7 @@ function Lesson({ id, review }: { id: string; review: boolean }) {
             <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
               {quizzes.map((q) => (
                 <Button key={q.id} onPress={() => router.push({ pathname: "/quiz/[id]", params: { id: q.id, contentLanguage: q.language } })}>
-                  {tr("Take the quiz", "Faire le quiz")} →
+                  {adminView ? tr("View quiz", "Voir le quiz") : tr("Take the quiz", "Faire le quiz")} →
                 </Button>
               ))}
             </View>
