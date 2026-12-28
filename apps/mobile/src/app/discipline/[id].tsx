@@ -6,6 +6,7 @@ import { LearningStats } from "../../components/LearningStats";
 import { Shell } from "../../components/Shell";
 import { TopicTree } from "../../components/TopicTree";
 import { DeleteControl } from "../../components/DeleteControl";
+import { EditorialCompletionStats } from "../../components/EditorialComment";
 import { colors, ErrorBox, Label, Loading, styles } from "../../components/ui";
 import { useApp } from "../../lib/state";
 
@@ -14,7 +15,7 @@ export default function DisciplineRoute() {
   return <Discipline key={id} id={id} initialQuery={q || ""} />;
 }
 function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) {
-  const { catalog, error, retry, tr, language, progress, editorialCompleteIds } = useApp();
+  const { catalog, error, retry, tr, language, progress } = useApp();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const treeY = useRef(0);
   const scrolled = useRef(false);
@@ -44,9 +45,7 @@ function Discipline({ id, initialQuery }: { id: string; initialQuery: string }) 
           ★ {tr("Essentials only", "Essentielles uniquement")} · {onlyEssential ? tr("On", "Oui") : tr("Off", "Non")}
         </Label>
       </Pressable>
-      {editorialCompleteIds && lessons.length > 0 && <Label style={{ color: colors.green, fontFamily: "Medium", marginBottom: 14 }}>
-        {lessons.filter(l => editorialCompleteIds.has(l.id)).length}/{lessons.length} {tr("lessons editorially finalized", "leçons dont la révision est finalisée")}
-      </Label>}
+      <EditorialCompletionStats topics={discipline.topics} detail />
       {!lessons.length && <Label style={{ fontSize: 13, color: colors.muted, lineHeight: 22, marginBottom: 16 }}>
         {tr("Browse the outline below. Lessons will become readable here as they are published.", "Parcourez le programme ci-dessous. Les leçons seront accessibles ici au fil de leur publication.")}
       </Label>}

@@ -5,7 +5,7 @@ import { useApp } from "../lib/state";
 import { LearningStats, ProgressBubble } from "../components/LearningStats";
 import { bookmark, statistics } from "../lib/learning";
 import { Shell } from "../components/Shell";
-import { EditorialCompleteBadge } from "../components/EditorialComment";
+import { EditorialCompleteBadge, EditorialCompletionStats } from "../components/EditorialComment";
 import { displayLessonTitle, displayTopicName, numberTopics } from "../lib/topic-numbering";
 import {
   Button,
@@ -16,7 +16,7 @@ import {
   styles,
 } from "../components/ui";
 export default function Explore() {
-  const { tr, catalog, error, retry, language, session, progress, progressReady, adminView, editorialCompleteIds } = useApp();
+  const { tr, catalog, error, retry, language, session, progress, progressReady, adminView } = useApp();
   const { width } = useWindowDimensions(),
     compact = width < 700;
   const [query, setQuery] = useState("");
@@ -259,8 +259,6 @@ export default function Explore() {
         {visibleDisciplines.map((d) => {
           const { all } = statistics(d.topics, progress);
           const { resume } = bookmark(d.topics, progress);
-          const count = d.topics.reduce((n, t) => n + t.lessons.length, 0);
-          const finalized = editorialCompleteIds ? d.topics.flatMap(t => t.lessons).filter(l => editorialCompleteIds.has(l.id)).length : null;
           return (
             <Pressable
               key={d.id}
@@ -321,9 +319,7 @@ export default function Explore() {
               </Label>
               <LearningStats stats={all} />
               {resume && !adminView && !query && <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>{tr("Resume lesson", "Reprendre la leçon")} →</Label>}
-              {finalized !== null && count > 0 && <Label style={{ fontSize: 12, color: colors.green, fontFamily: "Medium" }}>
-                {finalized}/{count} {tr("editorially finalized", "révisions finalisées")}
-              </Label>}
+              <EditorialCompletionStats topics={d.topics} />
             </Pressable>
           );
         })}

@@ -94,7 +94,7 @@ function ReviewList() {
           <Label style={styles.eyebrow}>
             {lesson.published ? tr("Public", "Publique") : tr("Private", "Privée")}
             {" · "}{tr("Revision", "Révision")} {lesson.revision}{" · "}
-            {lesson.ready ? tr("Ready for publication", "Prête à être publiée") : lesson.completed ? tr("Review complete", "Révision terminée") : `${lesson.checks}/3 ${tr("checks", "contrôles")}`}
+            {lesson.ready ? tr("Ready for publication", "Prête à être publiée") : lesson.completed ? tr("Fully complete", "Finalisée") : `${lesson.checks}/5 ${tr("checks", "contrôles")}`}
           </Label>
           <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id, review: "1" } }} style={{ color: colors.green, textDecorationLine: "underline", fontFamily: "Display", fontSize: 23, lineHeight: 31 }}>
             {catalog?.disciplines.find(d => d.id === lesson.discipline.id)?.topics.some(t => t.essential && t.lessons.some(l => l.id === lesson.id)) ? "★ " : ""}{titleOf(lesson)} ↗

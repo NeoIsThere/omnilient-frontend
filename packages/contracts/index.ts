@@ -497,7 +497,7 @@ export const AdminCommentActionSchema = z.object({
   action: z.enum(["skip", "dismiss"]), expectedRevision: VersionSchema,
   reason: z.string().trim().min(1).max(500),
 }).strict();
-export const EditorialCompletionSchema = z.object({ lessonIds: z.array(IdSchema) });
+export const EditorialCompletionSchema = z.object({ lessonIds: z.array(IdSchema), topicIds: z.array(IdSchema) });
 export const ReviewDashboardSchema = z.object({
   items: z.array(z.object({
     id: IdSchema, revision: VersionSchema, published: z.boolean(),

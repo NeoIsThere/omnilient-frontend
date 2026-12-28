@@ -1,7 +1,7 @@
 import { View } from "react-native";
-import type { CommentTag } from "@omnilient/contracts";
+import type { Catalog, CommentTag } from "@omnilient/contracts";
 import { useApp } from "../lib/state";
-import { Label } from "./ui";
+import { colors, Label } from "./ui";
 
 const tagColors = {
   accessibility_checking: { backgroundColor: "#E3EEDF", color: "#28563D" },
@@ -44,7 +44,23 @@ export function EditorialCompleteBadge({ lessonId }: { lessonId: string }) {
   if (!editorialCompleteIds?.has(lessonId)) return null;
   return <View style={{ backgroundColor: "#DCEBD9", borderColor: "#83AA87", borderWidth: 1, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4, alignSelf: "flex-start" }}>
     <Label style={{ color: "#255A35", fontFamily: "Medium", fontSize: 12, lineHeight: 18 }}>
-      {tr("✓ Editorial review complete", "✓ Révision éditoriale terminée")}
+      {tr("✓ Fully complete", "✓ Finalisée")}
+    </Label>
+  </View>;
+}
+
+export function EditorialCompletionStats({ topics, detail = false }: { topics: Catalog["disciplines"][number]["topics"]; detail?: boolean }) {
+  const { editorialCompleteTopicIds, tr } = useApp();
+  if (!editorialCompleteTopicIds) return null;
+  const lessons = topics.filter(topic => topic.isLesson);
+  const essentials = lessons.filter(topic => topic.essential);
+  const completed = (items: typeof lessons) => items.filter(topic => editorialCompleteTopicIds.has(topic.id)).length;
+  return <View style={{ gap: 3, marginBottom: detail ? 14 : 0 }}>
+    <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: detail ? 14 : 12 }}>
+      {completed(lessons)}/{lessons.length} {tr("total lessons complete", "leçons finalisées (total)")}
+    </Label>
+    <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: detail ? 14 : 12 }}>
+      {completed(essentials)}/{essentials.length} {tr("Essentials complete", "essentielles finalisées")}
     </Label>
   </View>;
 }

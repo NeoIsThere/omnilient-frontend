@@ -58,9 +58,10 @@ function useStateValue() {
     }>({ userId: "", items: [] });
   const progress =
     session?.user.id === progressState.userId ? progressState.items : [];
-  const [editorialState, setEditorialState] = useState<{ token: string; ids: Set<string> } | null>(null);
+  const [editorialState, setEditorialState] = useState<{ token: string; ids: Set<string>; topicIds: Set<string> } | null>(null);
   const [editorialReload, setEditorialReload] = useState(0);
   const editorialCompleteIds = adminView && editorialState?.token === sessionToken ? editorialState?.ids ?? null : null;
+  const editorialCompleteTopicIds = adminView && editorialState?.token === sessionToken ? editorialState?.topicIds ?? null : null;
   const refreshEditorialStatus = () => {
     setEditorialState(null);
     setEditorialReload(v => v + 1);
@@ -74,7 +75,7 @@ function useStateValue() {
       loading = true;
       try {
         const value = EditorialCompletionSchema.parse(await api<unknown>("/admin/editorial-completion", { token: sessionToken }));
-        if (active) setEditorialState({ token: sessionToken, ids: new Set(value.lessonIds) });
+        if (active) setEditorialState({ token: sessionToken, ids: new Set(value.lessonIds), topicIds: new Set(value.topicIds) });
       } catch {
         if (active) setEditorialState(null);
       } finally { loading = false; }
@@ -309,6 +310,7 @@ function useStateValue() {
     },
     progress,
     editorialCompleteIds,
+    editorialCompleteTopicIds,
     refreshEditorialStatus,
     saveProgress,
     request,

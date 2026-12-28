@@ -122,7 +122,7 @@ export function TopicTree({ topics, query = "", onlyEssential, target, onTarget 
               const completed = progress.some(p => p.lessonId === lesson.id && p.completed);
               const editorialComplete = editorialCompleteIds?.has(lesson.id);
               return <Link key={lesson.id} href={`/lesson/${lesson.id}`} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}${editorialComplete ? `, ${tr("Editorial review complete", "Révision éditoriale terminée")}` : ""}`}
+                <Pressable accessibilityRole="link" accessibilityLabel={`${displayLessonTitle(lesson.title, topic.id, numbers)}, ${completed ? tr("Completed", "Terminée") : tr("Read lesson", "Lire la leçon")}${editorialComplete ? `, ${tr("Fully complete", "Finalisée")}` : ""}`}
                   onHoverIn={() => { if (catalog) content("lessons", catalog.cdnBaseUrl, lesson.id, lesson.language, lesson.version).catch(() => {}); }}
                   style={{ marginLeft: adminView ? 24 : 0, marginBottom: 10, padding: 14, borderWidth: 1, borderColor: editorialComplete ? "#83AA87" : colors.line, borderRadius: 10, backgroundColor: "#F0F4E9", flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <View style={{ flex: 1, gap: 5 }}>
