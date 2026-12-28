@@ -1,11 +1,16 @@
 import React from "react";
 import { Linking, Pressable, View } from "react-native";
+import { ContextualCardSchema } from "@omnilient/contracts";
 import { Shell } from "../components/Shell";
 import { Label, styles } from "../components/ui";
 import { MarkdownContent } from "../components/MarkdownContent";
+import { ContextualCard } from "../components/ContextualCard";
 import { scientificExample } from "../lib/scientific-example";
 import { useApp } from "../lib/state";
 import { Link } from "expo-router";
+import example from "../content/example-lesson.json";
+
+const exampleCard = ContextualCardSchema.parse(example.document.blocks.find(block => block.type === "contextual-card"));
 
 export default function FormattingGuide() {
   const { tr } = useApp();
@@ -27,5 +32,10 @@ export default function FormattingGuide() {
       {tr("Acids, bases, pH, and biological buffers", "Acids, bases, pH, and biological buffers (en anglais)")} →
     </Link>
     <MarkdownContent markdown={scientificExample} />
+    <MarkdownContent markdown={tr(
+      "## Contextual card\n\nUse a `contextual-card` lesson block to introduce a relevant person, place or invention, with key facts and a connection to the lesson.",
+      "## Carte contextuelle\n\nUtilisez un bloc de leçon `contextual-card` pour présenter une personne, un lieu ou une invention en lien avec la leçon, avec des faits clés et une explication de ce lien."
+    )} />
+    <ContextualCard card={exampleCard} />
   </View></Shell>;
 }
