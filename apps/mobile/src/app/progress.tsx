@@ -139,7 +139,7 @@ function Progress() {
         )}
       </Label>
       {catalog && <>
-        <View style={styles.card}><LearningStats stats={global} detail /></View>
+        <View style={styles.card}><LearningStats stats={global} detail showWeeklySelector /></View>
         <Label display style={{ fontSize: 24, marginVertical: 18 }}>{tr("Knowledge map", "Carte des connaissances")}</Label>
         <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
           {catalog.disciplines.map(d => {

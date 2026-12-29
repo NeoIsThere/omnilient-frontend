@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Topic, Progress } from "@omnilient/contracts";
-import { statistics, finalizationStatistics, orderedLessons, bookmark, percent, duration } from "../src/lib/learning";
+import { statistics, finalizationStatistics, orderedLessons, bookmark, percent, duration, readingWeeks } from "../src/lib/learning";
 
 const topics = [
   { id: "c", parentId: "root", order: 2, isLesson: true, essential: true, lessons: [{ id: "two" }] },
@@ -46,6 +46,15 @@ test("remaining Essentials reading time includes every planned slot and follows 
   assert.equal(all.essentialRemainingSeconds, 2 * 18 * 60);
   assert.equal(byTopic.get("root")?.essentialRemainingSeconds, all.essentialRemainingSeconds);
   assert.equal(byTopic.get("c")?.essentialRemainingSeconds, 0);
+});
+
+test("weekly reading pace rounds up the remaining completion time", () => {
+  const seconds = 12 * 3600;
+  assert.equal(readingWeeks(seconds, 1), 12);
+  assert.equal(readingWeeks(seconds, 2), 6);
+  assert.equal(readingWeeks(seconds, 5), 3);
+  assert.equal(readingWeeks(seconds, 20), 1);
+  assert.equal(readingWeeks(0, 2), 0);
 });
 
 test("resume only the latest visit and never reopen an older unfinished lesson", () => {

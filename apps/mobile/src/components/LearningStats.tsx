@@ -1,6 +1,6 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useApp } from "../lib/state";
-import { duration, percent, type Stats } from "../lib/learning";
+import { duration, percent, readingWeeks, weeklyReadingHours, type Stats } from "../lib/learning";
 import { colors, Label } from "./ui";
 
 export function ProgressBubble({ stats, color }: { stats: Stats; color: string }) {
@@ -31,8 +31,11 @@ export function Meter({ label, done, total }: { label: string; done: number; tot
   </View>;
 }
 
-export function LearningStats({ stats: s, detail = false }: { stats: Stats; detail?: boolean }) {
-  const { tr, progressError, progressReady } = useApp();
+export function LearningStats({ stats: s, detail = false, showWeeklySelector = false }: {
+  stats: Stats; detail?: boolean; showWeeklySelector?: boolean;
+}) {
+  const { tr, progressError, progressReady, readingHoursPerWeek, setReadingHoursPerWeek } = useApp();
+  const weeks = readingWeeks(s.essentialRemainingSeconds, readingHoursPerWeek);
   return <View style={{ gap: 12, marginVertical: 14 }}>
     <Label style={{ color: colors.green, fontFamily: "Medium", fontSize: 13 }}>
       {s.total} {tr("lessons", "leçons")}
@@ -41,13 +44,40 @@ export function LearningStats({ stats: s, detail = false }: { stats: Stats; deta
       <Meter label={tr("Completed", "Terminées")} done={s.done} total={s.total} />
       <Meter label={tr("★ Essentials", "★ Essentielles")} done={s.starsDone} total={s.essential} />
       {detail && progressReady && s.essential > 0 && (
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-          <Label style={{ fontSize: 13, color: colors.muted }}>
-            {tr("Estimated reading time left · all Essentials", "Temps de lecture restant estimé · toutes les essentielles")}
-          </Label>
-          <Label style={{ fontSize: 13, fontFamily: "Medium" }}>
-            {s.essentialRemainingSeconds ? `≈ ${duration(s.essentialRemainingSeconds)}` : "0 min"}
-          </Label>
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <Label style={{ fontSize: 13, color: colors.muted }}>
+              {tr("Estimated reading time left · all Essentials", "Temps de lecture restant estimé · toutes les essentielles")}
+            </Label>
+            <Label style={{ fontSize: 13, fontFamily: "Medium" }}>
+              {s.essentialRemainingSeconds ? `≈ ${duration(s.essentialRemainingSeconds)}` : "0 min"}
+            </Label>
+          </View>
+          {showWeeklySelector && <>
+            <Label style={{ fontSize: 13, color: colors.muted }}>{tr("Reading hours per week", "Heures de lecture par semaine")}</Label>
+            <View accessibilityRole="radiogroup" accessibilityLabel={tr("Reading hours per week", "Heures de lecture par semaine")}
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {weeklyReadingHours.map(hours => {
+                const selected = hours === readingHoursPerWeek;
+                return <Pressable key={hours} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                  accessibilityLabel={`${hours} ${tr(hours === 1 ? "hour per week" : "hours per week", hours === 1 ? "heure par semaine" : "heures par semaine")}`}
+                  onPress={() => setReadingHoursPerWeek(hours)}
+                  style={{ minWidth: 48, minHeight: 44, paddingHorizontal: 10, alignItems: "center", justifyContent: "center",
+                    borderRadius: 8, borderWidth: 1, borderColor: selected ? colors.green : colors.line,
+                    backgroundColor: selected ? colors.lime : colors.paper }}>
+                  <Label style={{ fontSize: 13, fontFamily: selected ? "Medium" : "Body" }}>{hours} h</Label>
+                </Pressable>;
+              })}
+            </View>
+          </>}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <Label style={{ fontSize: 13, color: colors.muted }}>
+              {tr(`Estimated completion at ${readingHoursPerWeek} h/week`, `Durée estimée à ${readingHoursPerWeek} h/semaine`)}
+            </Label>
+            <Label style={{ fontSize: 13, fontFamily: "Medium" }}>
+              {weeks > 0 ? "≈ " : ""}{weeks} {weeks === 1 ? tr("week", "semaine") : tr("weeks", "semaines")}
+            </Label>
+          </View>
         </View>
       )}
       {detail && <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>

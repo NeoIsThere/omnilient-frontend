@@ -16,6 +16,12 @@ export function duration(seconds: number) {
   return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + " h " + minutes % 60 + " min";
 }
 
+export const weeklyReadingHours = [1, 2, 3, 4, 5, 6, 7, 10, 14, 20];
+
+export function readingWeeks(seconds: number, hoursPerWeek: number) {
+  return Math.ceil(seconds / (hoursPerWeek * 3600));
+}
+
 // Curriculum order is depth-first. The API sorts by sibling order across all parents.
 export function orderedLessons(topics: Topic[]) {
   const order = new Map([...numberTopics(topics).keys()].map((id, i) => [id, i]));

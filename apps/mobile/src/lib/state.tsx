@@ -9,6 +9,7 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { EditorialCompletionSchema, type Catalog, type Language, type Progress } from "@omnilient/contracts";
 import { api, ApiError, content } from "./client";
+import { weeklyReadingHours } from "./learning";
 import { Loading } from "../components/ui";
 type Session = {
   token: string;
@@ -32,6 +33,7 @@ function storedSession(value: string | null): Session | null {
 function useStateValue() {
   const [notice, setNotice] = useState("");
   const [language, setLanguageState] = useState<Language>("en");
+  const [readingHoursPerWeek, setReadingHoursPerWeekState] = useState(2);
   const [session, setSession] = useState<Session | null>(null);
   const sessionToken = session?.token;
   const [adminToken, setAdminToken] = useState<string | null>(null);
@@ -156,10 +158,20 @@ function useStateValue() {
         if (v === "fr") setLanguageState(v);
       })
       .catch(() => {});
+    AsyncStorage.getItem("omnilient:readingHoursPerWeek")
+      .then((v) => {
+        const hours = Number(v);
+        if (weeklyReadingHours.includes(hours)) setReadingHoursPerWeekState(hours);
+      })
+      .catch(() => {});
   }, []);
   const setLanguage = (value: Language) => {
     setLanguageState(value);
     AsyncStorage.setItem("omnilient:language", value).catch(() => {});
+  };
+  const setReadingHoursPerWeek = (hours: number) => {
+    setReadingHoursPerWeekState(hours);
+    AsyncStorage.setItem("omnilient:readingHoursPerWeek", String(hours)).catch(() => {});
   };
   useEffect(() => {
     let active = true;
@@ -295,6 +307,8 @@ function useStateValue() {
     setNotice,
     language,
     setLanguage,
+    readingHoursPerWeek,
+    setReadingHoursPerWeek,
     tr,
     catalog,
     error,
