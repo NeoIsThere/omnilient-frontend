@@ -59,7 +59,7 @@ export function LearningStats({ stats: s, detail = false, showWeeklySelector = f
               style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {weeklyReadingHours.map(hours => {
                 const selected = hours === readingHoursPerWeek;
-                return <Pressable key={hours} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                return <Pressable key={hours} accessibilityRole="radio" aria-checked={selected}
                   accessibilityLabel={`${hours} ${tr(hours === 1 ? "hour per week" : "hours per week", hours === 1 ? "heure par semaine" : "heures par semaine")}`}
                   onPress={() => setReadingHoursPerWeek(hours)}
                   style={{ minWidth: 48, minHeight: 44, paddingHorizontal: 10, alignItems: "center", justifyContent: "center",
