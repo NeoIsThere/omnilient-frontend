@@ -36,8 +36,10 @@ export default function FormattingGuide() {
     </Link>
     <MarkdownContent markdown={`## ${diagram.title}\n\n${diagram.style}\n\n${diagram.titles}`} />
     <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", marginBottom: 24 }}>
-      <Image source={seedDiagram} resizeMode="contain" accessibilityLabel={diagram.alt}
-        style={{ width: "100%", aspectRatio: 1105 / 1424, height: undefined }} />
+      <View style={{ width: "100%", aspectRatio: 1105 / 1424 }}>
+        <Image source={seedDiagram} resizeMode="contain" accessibilityLabel={diagram.alt}
+          style={{ width: "100%", height: "100%" }} />
+      </View>
       <Label style={{ marginTop: 12, textAlign: "center" }}>{diagram.caption}</Label>
       <Pressable accessibilityRole="link" style={{ paddingVertical: 10 }}
         onPress={() => { void Linking.openURL("https://omnilient.com/examples/seed-diagram.png"); }}>
