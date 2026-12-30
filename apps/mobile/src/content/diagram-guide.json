@@ -1,0 +1,16 @@
+{
+  "en": {
+    "title": "Lesson diagrams",
+    "style": "Draw the subject in black ink on white. Use fine hatching for depth, a few soft colors to distinguish parts and blue arrows to show direction. Set short labels in a clear serif face close to what they describe. Leave enough space to follow each arrow on a phone.",
+    "titles": "Never put a diagram title inside the artwork. Put the title in the surrounding lesson or caption. Keep only labels, units and explanations needed to read the diagram inside the image.",
+    "caption": "After water enters a seed",
+    "alt": "Water makes a dry seed swell. Once dormancy ends and conditions are suitable, a viable seed can resume growth. A dead seed may swell but cannot grow."
+  },
+  "fr": {
+    "title": "Schémas des leçons",
+    "style": "Dessinez le sujet à l’encre noire sur fond blanc. Utilisez de fines hachures pour le relief, quelques couleurs douces pour distinguer les éléments et des flèches bleues pour indiquer le sens. Placez les libellés courts en caractères à empattements près des éléments concernés. Espacez les flèches pour faciliter la lecture sur téléphone.",
+    "titles": "Ne placez jamais le titre du schéma dans l’image. Inscrivez-le dans le texte de la leçon ou dans la légende. Gardez dans l’image uniquement les libellés, les unités et les explications nécessaires à la lecture du schéma.",
+    "caption": "Après l’entrée de l’eau dans une graine (schéma en anglais)",
+    "alt": "L’eau fait gonfler la graine sèche. Une fois la dormance levée, la graine viable peut reprendre sa croissance dans des conditions favorables. Une graine morte peut gonfler, mais ne peut plus croître."
+  }
+}
